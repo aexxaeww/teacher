@@ -6057,7 +6057,16 @@
             }
             return item;
           });
-          return resolve({ ok: true, assignments: list });
+          const noHomeworkToday = db.settings.noHomeworkDate === todayIsoDate();
+          return resolve({ ok: true, assignments: list, noHomeworkToday: noHomeworkToday });
+        }
+
+        if (fnName === 'apiToggleNoHomeworkToday') {
+          const auth = getAuth(args[0], 'teacher');
+          if (auth.err) return resolve({ ok: false, error: auth.err });
+          db.settings.noHomeworkDate = args[1] ? todayIsoDate() : '';
+          saveMockDb(db);
+          return resolve({ ok: true, noHomeworkToday: !!args[1], message: args[1] ? 'บันทึก "วันนี้ไม่มีการบ้าน" แล้ว' : 'ยกเลิกสถานะไม่มีการบ้านแล้ว' });
         }
 
         if (fnName === 'apiSaveAssignment') {
@@ -7024,6 +7033,7 @@
         }
         const results = await Promise.all(calls);
         state.assignments = (results[0] && results[0].ok) ? (results[0].assignments || []) : [];
+        state.noHomeworkToday = !!(results[0] && results[0].noHomeworkToday);
         state.appointments = (results[1] && results[1].ok) ? (results[1].appointments || []) : [];
         if (results[2] && results[2].ok) state.students = results[2].students || [];
         state.viewLoaded.homework = true;
@@ -11882,7 +11892,16 @@
           '</div>'
         : '';
 
-      bodyHtml = parentSummaryHtml + (state.assignments.length === 0
+      const noHwBanner = state.noHomeworkToday
+        ? '<div class="alert-box" style="background:#f0fdf4; border:1.5px solid #86efac; color:#14532d; margin-bottom:16px;">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; width:100%;">' +
+              '<div><strong>🎉 วันนี้ไม่มีการบ้านค่ะ</strong><div style="font-size:13px;">ครูประจำชั้นแจ้งว่าวันนี้ไม่มีการบ้าน (แสดงสถานะนี้ให้ผู้ปกครองทราบทั้งหน้าเว็บและ LINE OA)</div></div>' +
+              (isTeacher ? '<button type="button" class="btn btn-secondary btn-sm" onclick="toggleNoHomeworkToday(false)">ยกเลิกสถานะนี้</button>' : '') +
+            '</div>' +
+          '</div>'
+        : '';
+
+      bodyHtml = noHwBanner + parentSummaryHtml + (state.assignments.length === 0
         ? '<div class="empty-state"><h3>ยังไม่มีรายการการบ้าน / ภาระงาน</h3><p>' +
             (isTeacher ? 'กดปุ่ม "+ สั่งการบ้านใหม่" เพื่อให้ผู้ปกครองช่วยติดตามการบ้านของลูกที่บ้านได้ทันที' : 'ยังไม่มีการบ้านที่ครูมอบหมายในขณะนี้') +
           '</p></div>'
@@ -11936,6 +11955,9 @@
         '</p></div>' +
         (isTeacher
           ? '<div class="page-actions" style="display:flex; gap:8px; flex-wrap:wrap;">' +
+              (tab !== 'appointments'
+                ? '<button type="button" class="btn ' + (state.noHomeworkToday ? 'btn-success' : 'btn-soft') + '" onclick="toggleNoHomeworkToday(' + (state.noHomeworkToday ? 'false' : 'true') + ')">' + (state.noHomeworkToday ? '✅ วันนี้ไม่มีการบ้าน (เปิดอยู่)' : '🎉 วันนี้ไม่มีการบ้าน') + '</button>'
+                : '') +
               '<button type="button" class="btn btn-line" onclick="openMultiLineModal()">📲 ส่งหลายรายการเข้า LINE (การ์ด)</button>' +
               (tab === 'appointments'
                 ? '<button type="button" class="btn btn-primary" onclick="openAppointmentModal()">+ สร้างนัดหมายใหม่</button>'
@@ -11944,6 +11966,25 @@
           : '') +
       '</div>' + tabsHtml + bodyHtml;
   }
+
+  window.toggleNoHomeworkToday = async function (nextVal) {
+    state.noHomeworkToday = !!nextVal;
+    renderHomeworkAndScheduleView();
+    try {
+      const res = await callApi('apiToggleNoHomeworkToday', state.token, !!nextVal);
+      if (res && res.ok) {
+        showToast(res.message || 'อัปเดตสถานะเรียบร้อยแล้ว', 'success');
+      } else {
+        state.noHomeworkToday = !nextVal;
+        renderHomeworkAndScheduleView();
+        showToast((res && res.error) || 'อัปเดตไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      state.noHomeworkToday = !nextVal;
+      renderHomeworkAndScheduleView();
+      showToast('อัปเดตไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+    }
+  };
 
   window.openAssignmentLineModal = function (assignmentId) {
     const asg = state.assignments.find(function (a) { return a.assignmentId === assignmentId; });
