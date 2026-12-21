@@ -1321,17 +1321,22 @@
   .mobile-bottom-nav {
     display: none;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     min-height: var(--bottom-nav-h);
     height: auto;
-    background: var(--surface);
-    border-top: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(15, 23, 42, 0.09);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     z-index: 30;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    padding: 5px 6px;
+    gap: 3px;
     justify-content: space-around;
-    align-items: flex-start;
+    align-items: center;
   }
 
   .mobile-nav-btn {
@@ -1341,21 +1346,23 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 4px;
+    justify-content: center;
+    gap: 3px;
     border: none;
     background: transparent;
     color: var(--text-muted);
     font-size: 10.5px;
-    line-height: 1.25;
+    line-height: 1.2;
     font-weight: 600;
-    padding: 4px 2px;
-    border-radius: 10px;
+    padding: 6px 4px;
+    border-radius: 999px;
     cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease;
   }
 
   .mobile-nav-btn svg {
     flex-shrink: 0;
+    transition: transform 0.18s ease;
   }
 
   .mobile-nav-btn span:not(.mobile-nav-badge):not(.mobile-nav-dot) {
@@ -1368,10 +1375,20 @@
 
   .mobile-nav-btn.active {
     color: var(--primary);
+    background: rgba(15, 76, 92, 0.13);
+    box-shadow: inset 0 0 0 1px rgba(15, 76, 92, 0.15);
+    font-weight: 700;
+  }
+
+  .mobile-nav-btn.active svg {
+    stroke-width: 2.4;
+    transform: scale(1.06);
   }
 
   .app-shell.is-parent .mobile-nav-btn.active {
     color: var(--parent);
+    background: rgba(194, 89, 27, 0.13);
+    box-shadow: inset 0 0 0 1px rgba(194, 89, 27, 0.16);
   }
 
   .mobile-nav-dot {
@@ -1733,7 +1750,7 @@
       display: flex;
     }
     .content-container {
-      padding-bottom: calc(var(--bottom-nav-h) + 28px);
+      padding-bottom: calc(var(--bottom-nav-h) + 42px + env(safe-area-inset-bottom));
     }
     .form-grid,
     .form-grid-3 {
@@ -1775,7 +1792,7 @@
     position: fixed;
     right: 12px;
     left: 12px;
-    bottom: calc(var(--bottom-nav-h) + 10px);
+    bottom: calc(var(--bottom-nav-h) + 22px + env(safe-area-inset-bottom));
     background: var(--surface);
     border: 1px solid var(--border-strong);
     border-radius: 16px;
