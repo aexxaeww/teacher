@@ -3666,11 +3666,11 @@
 
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
         <button type="button" class="btn btn-line" id="lineSendApiBtn" style="flex:1;" onclick="handleSendLineBroadcast()">ส่งเข้า LINE กลุ่มอัตโนมัติ (LINE API)</button>
-        <button type="button" class="btn btn-line-soft" onclick="copyLineBroadcastMessage()">คัดลอกข้อความไปวางใน LINE</button>
+        <button type="button" class="btn btn-line-soft" onclick="copyLineBroadcastMessage()">คัดลอกข้อความไปวางใน LINE (ฟรี 100%)</button>
       </div>
-      <p class="form-hint" style="margin-top:10px;">
-        ช่องทางเชื่อมต่อ LINE Messaging API สามารถตั้งค่า Channel Access Token และ Group ID ได้ในเมนู <strong>ตั้งค่า & ผู้ใช้ → ช่องทางเชื่อมต่อ LINE กลุ่ม</strong>
-      </p>
+      <div class="alert-box alert-warning" style="margin-top:10px; margin-bottom:0; font-size:12.5px;">
+        <div>⚠️ <strong>ข้อควรรู้เรื่องโควต้า LINE OA:</strong> การกดส่งผ่าน LINE API เข้า <strong>กลุ่มไลน์</strong> 1 ครั้ง จะถูกนับโควต้าตามจำนวนคนในกลุ่ม (เช่น กลุ่มมี 51 คน = นับ 51 ข้อความ/ครั้ง) — หากต้องการประหยัดโควต้าฟรี 300 ข้อความ/เดือน แนะนำกด <strong>"คัดลอกข้อความไปวางใน LINE"</strong> แทนได้ครับ</div>
+      </div>
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn btn-secondary" onclick="closeDialog('lineBroadcastModal')">ปิด</button>
@@ -9275,9 +9275,13 @@
               '</div>' +
             '</div>';
           })() +
-          '<label class="checkbox-row" style="margin-bottom:16px;">' +
+          '<label class="checkbox-row" style="margin-bottom:10px;">' +
             '<input type="checkbox" id="setLineEnabled"' + (s.lineEnabled ? ' checked' : '') + '>' +
             '<span>เปิดใช้งานการส่งประกาศ / การบ้าน / นัดหมาย / เช็คชื่อ เข้า LINE กลุ่มผ่าน API</span>' +
+          '</label>' +
+          '<label class="checkbox-row" style="margin-bottom:16px;">' +
+            '<input type="checkbox" id="setLineNotifyTeacherLeave"' + (s.lineNotifyTeacherLeave ? ' checked' : '') + '>' +
+            '<span>แจ้งเตือนใบลาใหม่เข้า LINE ส่วนตัวครูอัตโนมัติ (ใช้ 1 Push/ใบลา — ปิดไว้เพื่อประหยัดโควต้า แล้วพิมพ์ "ใบลารอรับทราบ" ในแชทแทนได้ฟรี)</span>' +
           '</label>' +
 
           '<div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">' +
@@ -9388,6 +9392,7 @@
       lineOaAddUrl: (document.getElementById('setLineOaAddUrl') || {}).value ? document.getElementById('setLineOaAddUrl').value.trim() : '',
       webAppPublicUrl: (document.getElementById('setWebAppPublicUrl') || {}).value ? document.getElementById('setWebAppPublicUrl').value.trim() : '',
       lineWebhookStrict: !!(document.getElementById('setLineWebhookStrict') && document.getElementById('setLineWebhookStrict').checked),
+      lineNotifyTeacherLeave: !!(document.getElementById('setLineNotifyTeacherLeave') && document.getElementById('setLineNotifyTeacherLeave').checked),
       lineEnabled: document.getElementById('setLineEnabled').checked
     };
     setButtonLoading('saveSettingsBtn', true, 'กำลังบันทึก...');
