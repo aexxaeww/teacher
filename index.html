@@ -136,7 +136,7 @@
     background: transparent;
     padding: 28px 24px;
     width: 100%;
-    max-width: 340px;
+    max-width: 460px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -529,7 +529,7 @@
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 540px;
+    max-width: 600px;
     margin: auto;
     text-align: center;
   }
@@ -557,12 +557,18 @@
   }
 
   .auth-hero h1 {
-    font-size: clamp(26px, 3.1vw, 38px);
-    line-height: 1.28;
+    font-size: clamp(24px, 2.6vw, 35px);
+    line-height: 1.32;
     margin: 0 0 14px;
     font-weight: 700;
     letter-spacing: -0.01em;
     text-wrap: balance;
+  }
+
+  .school-name-seg {
+    display: inline-block;
+    white-space: nowrap;
+    max-width: 100%;
   }
 
   .auth-hero p.hero-desc {
@@ -959,9 +965,14 @@
   }
 
   .brand-name {
-    font-size: 15.5px;
+    font-size: 14px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.3;
+  }
+
+  .sidebar-brand .school-name-seg {
+    white-space: normal;
+    overflow-wrap: break-word;
   }
 
   .brand-meta {
@@ -3068,7 +3079,19 @@
         }
         if (name) {
           var t = document.getElementById('bootSchoolName');
-          if (t) t.textContent = name;
+          if (t) {
+            t.textContent = '';
+            var parts = name.split(/(\s*\([^)]*\))/).filter(Boolean);
+            parts.forEach(function (part, idx) {
+              var clean = part.replace(/^\s+/, '');
+              if (!clean) return;
+              if (idx > 0) t.appendChild(document.createElement('wbr'));
+              var sp = document.createElement('span');
+              sp.className = 'school-name-seg';
+              sp.textContent = clean;
+              t.appendChild(sp);
+            });
+          }
         }
       } catch (e) {}
     })();
@@ -6982,6 +7005,21 @@
      5. Auth View & Handlers
      ======================================================================== */
 
+  function formatSchoolNameHtml(name) {
+    const s = String(name || '').trim();
+    if (!s) return '';
+    // Keep main name together and parenthetical suffix together; only allow wrapping before "("
+    const parts = s.split(/(\s*\([^)]*\))/).filter(Boolean);
+    if (parts.length <= 1) {
+      return '<span class="school-name-seg">' + esc(s) + '</span>';
+    }
+    return parts.map(function (part) {
+      const clean = part.replace(/^\s+/, '');
+      if (!clean) return '';
+      return '<span class="school-name-seg">' + esc(clean) + '</span>';
+    }).join('<wbr>');
+  }
+
   function applyPublicConfig() {
     const c = state.config || {};
     const elBadge = document.getElementById('heroClassroomBadge');
@@ -6989,7 +7027,7 @@
     const elWelcome = document.getElementById('heroWelcomeText');
 
     if (elBadge) elBadge.textContent = 'ห้องเรียน ' + (c.classroomName || 'ม.1/1') + ' • ปีการศึกษา ' + (c.academicYear || '2569');
-    if (elTitle) elTitle.textContent = c.schoolName || 'ระบบผู้ช่วยครูประจำชั้น';
+    if (elTitle) elTitle.innerHTML = formatSchoolNameHtml(c.schoolName || 'ระบบผู้ช่วยครูประจำชั้น');
     if (elWelcome && c.welcomeMessage) elWelcome.textContent = c.welcomeMessage;
 
     const logoSrc = safeImgSrc(c.schoolLogoUrl);
@@ -7005,7 +7043,7 @@
       bootLogo.classList.remove('hidden');
       bootFb.classList.add('hidden');
     }
-    if (bootName && c.schoolName) bootName.textContent = c.schoolName;
+    if (bootName && c.schoolName) bootName.innerHTML = formatSchoolNameHtml(c.schoolName);
     const heroLogo = document.getElementById('heroSchoolLogo');
     const sideLogoImg = document.getElementById('sidebarLogoImg');
     const sideLogoSvg = document.getElementById('sidebarLogo');
@@ -7027,7 +7065,7 @@
     const sSchool = document.getElementById('sidebarSchool');
     const sRoom = document.getElementById('sidebarRoom');
     const mTitle = document.getElementById('mobileTitle');
-    if (sSchool) sSchool.textContent = c.schoolName || 'ระบบครูประจำชั้น';
+    if (sSchool) sSchool.innerHTML = formatSchoolNameHtml(c.schoolName || 'ระบบครูประจำชั้น');
     if (sRoom) sRoom.textContent = 'ห้อง ' + (c.classroomName || '-') + ' • ปี ' + (c.academicYear || '-');
     if (mTitle) mTitle.textContent = (c.schoolName || 'ครูประจำชั้น') + ' (' + (c.classroomName || '') + ')';
 
