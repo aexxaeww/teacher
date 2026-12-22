@@ -72,7 +72,7 @@
     padding: 0;
     min-height: 100%;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     font-family: var(--font-sans);
@@ -685,6 +685,22 @@
     height: 100dvh;
     flex-shrink: 0;
     z-index: 20;
+  }
+
+  @media (min-width: 901px) {
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      height: 100dvh;
+      overflow-y: auto;
+    }
+    .main-content {
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      flex: 1;
+    }
   }
 
   .sidebar-header {
@@ -1673,19 +1689,30 @@
 
   .camera-hud {
     position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: rgba(15, 23, 42, 0.82);
+    top: 10px;
+    left: 10px;
+    right: auto;
+    bottom: auto;
+    max-width: calc(100% - 20px);
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.78);
     color: #fff;
-    font-size: 13.5px;
+    font-size: 12px;
+    font-weight: 600;
     backdrop-filter: blur(6px);
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 5;
+    transition: background 0.2s ease;
+  }
+  .camera-hud.is-success {
+    background: rgba(21, 128, 61, 0.92);
   }
 
   .stacked-bar {
@@ -10974,12 +11001,8 @@
                 : 'กดปุ่ม <strong>"🎥 เปิดกล้องสดสแกนอัตโนมัติ"</strong> หรือถ่ายรูป/เลือกรูปหมู่ด้านบน AI จะตรวจจับใบหน้าและเช็คชื่อมาเรียนให้อัตโนมัติ') +
             '</div>' +
           '</div>' +
-          '<div class="camera-hud">' +
+          '<div class="camera-hud" id="cameraHudBox">' +
             '<span id="scanHudMessage">กำลังเตรียมระบบ AI...</span>' +
-            '<div style="display:flex; gap:6px;">' +
-              (!isGasEnv() ? '<button type="button" id="hudStopCamBtn" class="btn btn-danger-soft btn-sm hidden" onclick="stopLiveWebcamScan()">⏹ ปิดกล้อง</button>' : '') +
-              '<button type="button" class="btn btn-secondary btn-sm" onclick="switchAttendanceSubTab(\'daily\')">กลับหน้ารายชื่อ</button>' +
-            '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -11462,16 +11485,24 @@
 
   async function triggerAutoFaceCheckIn(studentId, studentName) {
     const hudEl = document.getElementById('scanHudMessage');
+    const hudBox = document.getElementById('cameraHudBox');
+    const flashHudSuccess = function (txt) {
+      if (hudEl) hudEl.textContent = txt;
+      if (hudBox) {
+        hudBox.classList.add('is-success');
+        setTimeout(function () { if (hudBox) hudBox.classList.remove('is-success'); }, 2200);
+      }
+    };
     const d = state.attendance.data;
     const existingRow = d && d.rows ? d.rows.find(function (r) { return r.studentId === studentId; }) : null;
 
     // ป้องกันการยิง API ซ้ำหากเช็ค "มาเรียน" ให้เด็กคนนี้ไปแล้ววันนี้
     if (existingRow && existingRow.status === 'present') {
-      if (hudEl) hudEl.textContent = '✓ ' + studentName + ' เช็คมาเรียนไปแล้ววันนี้ (ไม่บันทึกซ้ำ)';
+      flashHudSuccess('✓ ' + studentName + ' (เช็คแล้ว)');
       return;
     }
 
-    if (hudEl) hudEl.textContent = '✓ พบใบหน้า: ' + studentName + ' — กำลังบันทึกการเช็คชื่อ...';
+    if (hudEl) hudEl.textContent = 'กำลังเช็ค: ' + studentName + '...';
     const res = await callApi('apiRecordAttendance', state.token, {
       date: d ? d.date : thaiNowClockParts().date,
       studentId: studentId,
@@ -11480,6 +11511,7 @@
       note: 'สแกนใบหน้าอัตโนมัติ'
     });
     if (res && res.ok) {
+      flashHudSuccess('✅ เช็คสำเร็จ: ' + studentName);
       const rec = res.record;
       playCheckInBeep();
       showFaceCheckInFlash(studentName, existingRow ? existingRow.photoUrl : '');
