@@ -528,7 +528,19 @@
   .auth-hero-inner {
     position: relative;
     z-index: 1;
-    max-width: 500px;
+    width: 100%;
+    max-width: 540px;
+    margin: auto;
+    text-align: center;
+  }
+
+  .hero-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
   }
 
   .brand-pill {
@@ -556,12 +568,16 @@
   .auth-hero p.hero-desc {
     font-size: 15.5px;
     color: rgba(255, 255, 255, 0.88);
-    margin: 0 0 32px;
+    max-width: 480px;
+    margin: 0 auto 30px;
+    line-height: 1.6;
+    text-wrap: balance;
   }
 
   .hero-features {
     display: grid;
     gap: 14px;
+    text-align: left;
   }
 
   .hero-feature {
@@ -608,7 +624,8 @@
     flex-wrap: wrap;
     gap: 14px;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
+    text-align: center;
   }
 
   .auth-panel {
@@ -3063,7 +3080,7 @@
   <div id="authView" class="auth-wrapper hidden">
     <section class="auth-hero">
       <div class="auth-hero-inner">
-        <div style="display:flex; align-items:center; gap:14px; margin-bottom:20px; flex-wrap:wrap;">
+        <div class="hero-brand-row">
           <img id="heroSchoolLogo" class="hero-crest hidden" alt="ตราโรงเรียน">
           <div class="brand-pill" style="margin-bottom:0;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
@@ -3111,7 +3128,6 @@
 
       <div class="auth-hero-footer">
         <span>ระบบสื่อสารและดูแลนักเรียนประจำชั้น</span>
-        <span>พัฒนาบน Google Apps Script + Google Sheets</span>
       </div>
     </section>
 
