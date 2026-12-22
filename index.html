@@ -2614,6 +2614,195 @@
       font-size: 16px !important;
     }
   }
+
+  /* ===== UX/UI Craft Upgrades: Sidebar Groups, Skeleton, Hero, Tools Dropdown, Mobile Cards ===== */
+  .nav-section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding: 12px 12px 4px;
+    text-transform: uppercase;
+  }
+  .nav-section-label:first-child {
+    padding-top: 4px;
+  }
+
+  /* Skeleton Shimmer Loader */
+  @keyframes skeletonShimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+  .sk-box {
+    background: linear-gradient(90deg, #eef2f6 25%, #f8fafc 50%, #eef2f6 75%);
+    background-size: 800px 100%;
+    animation: skeletonShimmer 1.3s ease-in-out infinite;
+    border-radius: 10px;
+  }
+  .sk-header { height: 76px; border-radius: 16px; margin-bottom: 18px; }
+  .sk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .sk-stat { height: 84px; border-radius: 14px; }
+  .sk-row { height: 64px; border-radius: 12px; margin-bottom: 10px; }
+
+  /* Dashboard Hero Greeting Banner */
+  .hero-banner {
+    background: linear-gradient(135deg, #0b3948 0%, #0f4c5c 58%, #186a7a 100%);
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 12px 28px rgba(15, 76, 92, 0.18);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .app-shell.is-parent .hero-banner {
+    background: linear-gradient(135deg, #9a3412 0%, #c2591b 58%, #d97706 100%);
+    box-shadow: 0 12px 28px rgba(194, 89, 27, 0.18);
+  }
+  .hero-banner h2 {
+    margin: 0 0 4px;
+    font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .hero-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .hero-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hero-quick-btn {
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    backdrop-filter: blur(8px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, transform 0.14s ease;
+  }
+  .hero-quick-btn:hover {
+    background: rgba(255, 255, 255, 0.28);
+    transform: translateY(-1px);
+  }
+  .hero-quick-btn.is-primary {
+    background: #ffffff;
+    color: #0f4c5c;
+    border-color: #ffffff;
+  }
+  .app-shell.is-parent .hero-quick-btn.is-primary {
+    color: #9a3412;
+  }
+
+  /* Compact Tools Dropdown */
+  .tools-dropdown {
+    position: relative;
+    display: inline-block;
+  }
+  .tools-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 205px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    padding: 6px;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .tools-menu-item {
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tools-menu-item:hover {
+    background: var(--surface-muted);
+  }
+
+  /* Responsive Card Table on Mobile (Zero horizontal scroll!) */
+  @media (max-width: 768px) {
+    .table-wrap:has(.mobile-cards-table) {
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .mobile-cards-table thead {
+      display: none;
+    }
+    .mobile-cards-table,
+    .mobile-cards-table tbody,
+    .mobile-cards-table tr,
+    .mobile-cards-table td {
+      display: block;
+      width: 100%;
+    }
+    .mobile-cards-table tr {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .mobile-cards-table td {
+      border: none;
+      padding: 6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      white-space: normal !important;
+      max-width: none !important;
+      border-bottom: 1px dashed #f1f5f9;
+    }
+    .mobile-cards-table td:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+    .mobile-cards-table td::before {
+      content: attr(data-label);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+    .mobile-cards-table td[data-label=""]::before {
+      display: none;
+    }
+    .mobile-cards-table td.mc-full {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
 </style>
 
 </head>
@@ -6775,58 +6964,68 @@
     const items = [
       {
         id: 'dashboard',
+        group: 'งานประจำวัน',
         label: 'ภาพรวม',
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>'
       },
       {
+        id: isTeacher ? 'attendance' : 'my_attendance',
+        group: 'งานประจำวัน',
+        label: isTeacher ? 'เช็คชื่อนักเรียน' : 'การมาเรียนของลูก',
+        icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>'
+      },
+      {
         id: 'announcements',
+        group: 'งานประจำวัน',
         label: 'ประชาสัมพันธ์',
         badge: !isTeacher ? unreadAnn : 0,
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>'
       },
       {
+        id: 'leaves',
+        group: 'งานประจำวัน',
+        label: 'แจ้งลา / ข้อความ',
+        badge: isTeacher ? pendingLeaves : 0,
+        icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>'
+      },
+      {
         id: 'students',
+        group: 'ดูแลนักเรียน & การเรียน',
         label: isTeacher ? 'ข้อมูลนักเรียน' : 'ข้อมูลบุตรหลาน',
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
       },
       {
-        id: isTeacher ? 'attendance' : 'my_attendance',
-        label: isTeacher ? 'เช็คชื่อนักเรียน' : 'การมาเรียนของลูก',
-        icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/></svg>'
-      },
-      {
         id: 'homework',
+        group: 'ดูแลนักเรียน & การเรียน',
         label: 'การบ้าน & นัดหมาย',
         badge: !isTeacher ? pendingHw : 0,
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>'
       },
       {
         id: 'documents',
+        group: 'ดูแลนักเรียน & การเรียน',
         label: 'เช็คเอกสาร',
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>'
       },
       {
         id: 'portfolio',
+        group: 'ดูแลนักเรียน & การเรียน',
         label: 'แฟ้มผลงาน',
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>'
       },
       {
         id: 'behavior',
+        group: 'ดูแลนักเรียน & การเรียน',
         label: 'บันทึกพฤติกรรม',
         badge: !isTeacher ? pendingBehavior : 0,
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
-      },
-      {
-        id: 'leaves',
-        label: 'แจ้งลา / ข้อความ',
-        badge: isTeacher ? pendingLeaves : 0,
-        icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>'
       }
     ];
 
     if (isTeacher) {
       items.push({
         id: 'admin',
+        group: 'ระบบ',
         label: 'ตั้งค่า & ผู้ใช้',
         icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>'
       });
@@ -6859,10 +7058,16 @@
     applyPublicConfig();
 
     const navItems = getNavItems();
+    let lastGroup = '';
     const sidebarHtml = navItems.map(function (item) {
+      let grpHtml = '';
+      if (item.group && item.group !== lastGroup) {
+        lastGroup = item.group;
+        grpHtml = '<div class="nav-section-label">' + esc(item.group) + '</div>';
+      }
       const active = state.currentView === item.id ? ' active' : '';
       const badge = item.badge > 0 ? '<span class="nav-badge">' + item.badge + '</span>' : '';
-      return '<button type="button" class="nav-item' + active + '" onclick="navigateTo(\'' + item.id + '\')">' +
+      return grpHtml + '<button type="button" class="nav-item' + active + '" onclick="navigateTo(\'' + item.id + '\')">' +
         item.icon + '<span>' + esc(item.label) + '</span>' + badge + '</button>';
     }).join('');
     document.getElementById('sidebarNav').innerHTML = sidebarHtml;
@@ -6956,9 +7161,17 @@
 
   function renderPageLoading() {
     document.getElementById('pageContent').innerHTML =
-      '<div class="card" style="text-align:center; padding:48px 20px;">' +
-      '<div class="spinner"></div>' +
-      '<div style="color:var(--text-secondary); font-weight:500;">กำลังโหลดข้อมูล...</div>' +
+      '<div aria-busy="true" aria-label="กำลังโหลดข้อมูล">' +
+        '<div class="sk-box sk-header"></div>' +
+        '<div class="sk-grid">' +
+          '<div class="sk-box sk-stat"></div>' +
+          '<div class="sk-box sk-stat"></div>' +
+          '<div class="sk-box sk-stat"></div>' +
+          '<div class="sk-box sk-stat"></div>' +
+        '</div>' +
+        '<div class="sk-box sk-row"></div>' +
+        '<div class="sk-box sk-row"></div>' +
+        '<div class="sk-box sk-row"></div>' +
       '</div>';
   }
 
@@ -7254,6 +7467,13 @@
     '</div>';
   }
 
+  function getTimeOfDayGreeting() {
+    const hr = new Date().getHours();
+    if (hr < 12) return 'สวัสดีตอนเช้า ☀️';
+    if (hr < 17) return 'สวัสดีตอนบ่าย 🌤️';
+    return 'สวัสดีตอนเย็น 🌙';
+  }
+
   function renderDashboardView() {
     const d = state.dashboard;
     const isTeacher = d.role === 'teacher';
@@ -7308,15 +7528,19 @@
             '</div>';
           }).join('');
 
+      const greet = getTimeOfDayGreeting();
+      const todayLabel = formatThaiDate(todayIsoDate());
       el.innerHTML =
-        '<div class="page-header">' +
+        '<div class="hero-banner">' +
           '<div>' +
-            '<h2>สวัสดีครับ/ค่ะ ' + esc(state.user.fullName) + '</h2>' +
-            '<p>ภาพรวมการดูแลห้องเรียน ' + esc(c.classroomName) + ' ปีการศึกษา ' + esc(c.academicYear) + '</p>' +
+            '<h2>' + greet + ' ' + esc(state.user.fullName) + '</h2>' +
+            '<p>ห้องเรียน ' + esc(c.classroomName) + ' • ปีการศึกษา ' + esc(c.academicYear) + ' • ' + esc(todayLabel) + '</p>' +
           '</div>' +
-          '<div class="page-actions">' +
-            '<button type="button" class="btn btn-primary" onclick="openAnnouncementModal()">+ สร้างประกาศใหม่</button>' +
-            '<button type="button" class="btn btn-secondary" onclick="openStudentModal()">+ เพิ่มนักเรียน</button>' +
+          '<div class="hero-quick-actions">' +
+            '<button type="button" class="hero-quick-btn is-primary" onclick="navigateTo(\'attendance\')">📷 เช็คชื่อวันนี้</button>' +
+            '<button type="button" class="hero-quick-btn" onclick="openAnnouncementModal()">+ ประกาศข่าว</button>' +
+            '<button type="button" class="hero-quick-btn" onclick="navigateTo(\'homework\')">📚 สั่งการบ้าน</button>' +
+            '<button type="button" class="hero-quick-btn" onclick="navigateTo(\'leaves\')">📋 ใบลา' + (s.pendingLeaves > 0 ? ' (' + s.pendingLeaves + ')' : '') + '</button>' +
           '</div>' +
         '</div>' +
 
@@ -7466,14 +7690,18 @@
         '</div>'
       : '';
 
+    const parentGreet = getTimeOfDayGreeting();
     el.innerHTML =
-      '<div class="page-header">' +
+      '<div class="hero-banner">' +
         '<div>' +
-          '<h2>สวัสดีครับ/ค่ะ ' + esc(state.user.fullName) + '</h2>' +
+          '<h2>' + parentGreet + ' ' + esc(state.user.fullName) + '</h2>' +
           '<p>ผู้ปกครองนักเรียนห้อง ' + esc(c.classroomName) + ' • ครูประจำชั้น: ' + esc(c.homeroomTeacherName) + '</p>' +
         '</div>' +
-        '<div class="page-actions">' +
-          '<button type="button" class="btn btn-parent" onclick="navigateTo(\'leaves\')">+ แจ้งลา / ฝากข้อความถึงครู</button>' +
+        '<div class="hero-quick-actions">' +
+          '<button type="button" class="hero-quick-btn is-primary" onclick="navigateTo(\'leaves\')">+ แจ้งลา / ข้อความ</button>' +
+          '<button type="button" class="hero-quick-btn" onclick="navigateTo(\'my_attendance\')">📊 การมาเรียน</button>' +
+          '<button type="button" class="hero-quick-btn" onclick="navigateTo(\'homework\')">📚 การบ้าน</button>' +
+          '<button type="button" class="hero-quick-btn" onclick="navigateTo(\'portfolio\')">🎨 แฟ้มผลงาน</button>' +
         '</div>' +
       '</div>' +
 
@@ -8125,13 +8353,12 @@
       return;
     }
 
-    // Teacher View: 3 Sub-tabs (รายชื่อนักเรียน, สมุดเยี่ยมบ้าน GPS, บันทึกพฤติกรรมเฉพาะครู)
-    const subTab = state.studentsSubTab || 'roster';
+    // Teacher View: 2 Sub-tabs (รายชื่อนักเรียน, สมุดเยี่ยมบ้าน GPS) — เมนูบันทึกพฤติกรรมแยกอยู่แถบด้านข้างแล้ว
+    const subTab = state.studentsSubTab === 'visits' ? 'visits' : 'roster';
     const subTabsHtml =
       '<div class="sub-tabs">' +
         '<button type="button" class="sub-tab' + (subTab === 'roster' ? ' active' : '') + '" onclick="switchStudentsSubTab(\'roster\')">รายชื่อนักเรียน (' + state.students.length + ')</button>' +
         '<button type="button" class="sub-tab' + (subTab === 'visits' ? ' active' : '') + '" onclick="switchStudentsSubTab(\'visits\')">🏠 สมุดเยี่ยมบ้าน (GPS & รูป Drive)</button>' +
-        '<button type="button" class="sub-tab' + (subTab === 'notes' ? ' active' : '') + '" onclick="switchStudentsSubTab(\'notes\')">🔒 บันทึกพฤติกรรม (เฉพาะครู)</button>' +
       '</div>';
 
     if (subTab === 'visits') {
@@ -8150,22 +8377,6 @@
       return;
     }
 
-    if (subTab === 'notes') {
-      el.innerHTML =
-        '<div class="page-header">' +
-          '<div>' +
-            '<h2>บันทึกพฤติกรรมส่วนตัวรายบุคคล (เฉพาะครูประจำชั้น)</h2>' +
-            '<p>จดโน้ตพฤติกรรม จุดเด่น หรือเรื่องที่ต้องดูแลเป็นพิเศษ — สงวนสิทธิ์ให้เห็นเฉพาะครูประจำชั้นเท่านั้น</p>' +
-          '</div>' +
-          '<div class="page-actions">' +
-            '<button type="button" class="btn btn-primary" onclick="openBehaviorNoteModal()">+ เพิ่มบันทึกส่วนตัว</button>' +
-          '</div>' +
-        '</div>' +
-        subTabsHtml +
-        buildBehaviorNotesSubTabHtml();
-      return;
-    }
-
     el.innerHTML =
       '<div class="page-header">' +
         '<div>' +
@@ -8173,9 +8384,14 @@
           '<p>จัดการข้อมูลประวัตินักเรียน วันเกิด อายุปัจจุบัน ผู้ปกครอง เบอร์ฉุกเฉิน (แตะโทรออกได้ทันที) และรูปโปรไฟล์สแกนหน้า</p>' +
         '</div>' +
         '<div class="page-actions">' +
-          '<button type="button" class="btn btn-soft" onclick="openCsvImportModal()">นำเข้า CSV</button>' +
-          '<button type="button" class="btn btn-secondary" onclick="exportStudentsCsv()">ส่งออก CSV</button>' +
-          '<button type="button" class="btn btn-secondary" onclick="printStudentSignInSheetA4()">🖨️ พิมพ์ใบเซ็นชื่อ (A4)</button>' +
+          '<div class="tools-dropdown">' +
+            '<button type="button" class="btn btn-secondary" onclick="toggleStudentToolsMenu(event)">⚙️ เครื่องมือ ▾</button>' +
+            '<div id="studentToolsMenu" class="tools-menu hidden">' +
+              '<button type="button" class="tools-menu-item" onclick="closeStudentToolsMenu(); openCsvImportModal()">📥 นำเข้า CSV</button>' +
+              '<button type="button" class="tools-menu-item" onclick="closeStudentToolsMenu(); exportStudentsCsv()">📤 ส่งออก CSV</button>' +
+              '<button type="button" class="tools-menu-item" onclick="closeStudentToolsMenu(); printStudentSignInSheetA4()">🖨️ พิมพ์ใบเซ็นชื่อ (A4)</button>' +
+            '</div>' +
+          '</div>' +
           '<button type="button" class="btn btn-primary" onclick="openStudentModal()">+ เพิ่มนักเรียนใหม่</button>' +
         '</div>' +
       '</div>' +
@@ -8190,7 +8406,7 @@
       '</div>' +
 
       '<div class="table-wrap">' +
-        '<table class="data-table">' +
+        '<table class="data-table mobile-cards-table">' +
           '<thead><tr><th>เลขที่</th><th>รหัส</th><th>ชื่อ-สกุล</th><th>วันเดือนปีเกิด / อายุปัจจุบัน</th><th>ผู้ปกครอง</th><th>เบอร์ฉุกเฉิน</th><th>บัญชี LINE ที่ผูก</th><th>บัญชีเว็บ</th><th>ความครบ</th><th>จัดการ</th></tr></thead>' +
           '<tbody id="studentsTableBody"></tbody>' +
         '</table>' +
@@ -8198,6 +8414,25 @@
 
     updateStudentsTable();
   }
+
+  window.toggleStudentToolsMenu = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const menu = document.getElementById('studentToolsMenu');
+    if (menu) menu.classList.toggle('hidden');
+  };
+
+  window.closeStudentToolsMenu = function () {
+    const menu = document.getElementById('studentToolsMenu');
+    if (menu) menu.classList.add('hidden');
+  };
+
+  document.addEventListener('click', function (ev) {
+    const menu = document.getElementById('studentToolsMenu');
+    if (!menu || menu.classList.contains('hidden')) return;
+    if (!ev.target || !ev.target.closest || !ev.target.closest('.tools-dropdown')) {
+      menu.classList.add('hidden');
+    }
+  });
 
   function updateStudentsTable() {
     const q = state.filters.studentQuery.trim().toLowerCase();
@@ -8235,7 +8470,7 @@
     const tbody = document.getElementById('studentsTableBody');
     if (!tbody) return;
     tbody.innerHTML = filtered.length === 0
-      ? '<tr><td colspan="10" style="text-align:center; padding:32px; color:var(--text-muted);">ไม่พบข้อมูลนักเรียนตามเงื่อนไขที่เลือก</td></tr>'
+      ? '<tr><td colspan="10" data-label="" class="mc-full" style="text-align:center; padding:32px; color:var(--text-muted);">ไม่พบข้อมูลนักเรียนตามเงื่อนไขที่เลือก</td></tr>'
       : filtered.map(function (st) {
           const dobIso = thaiBeDateToIso(st.birthDate);
           const ageObj = calculateLiveAge(st.birthDate);
@@ -8257,9 +8492,9 @@
             : '<span style="font-size:12px; color:var(--text-muted);">ยังไม่ผูกเว็บ</span>';
 
           return '<tr>' +
-            '<td><strong>' + esc(st.number || '-') + '</strong></td>' +
-            '<td><span class="badge badge-neutral">' + esc(st.studentCode) + '</span></td>' +
-            '<td>' +
+            '<td data-label="เลขที่"><strong>' + esc(st.number || '-') + '</strong></td>' +
+            '<td data-label="รหัส"><span class="badge badge-neutral">' + esc(st.studentCode) + '</span></td>' +
+            '<td data-label="" class="mc-full">' +
               '<div style="display:flex; align-items:center; gap:10px;">' +
                 avatarHtml(st.photoUrl, st.firstName, 'avatar-sm') +
                 '<div>' +
@@ -8268,30 +8503,30 @@
                 '</div>' +
               '</div>' +
             '</td>' +
-            '<td style="white-space:nowrap;">' +
+            '<td data-label="วันเกิด / อายุ" style="white-space:nowrap;">' +
               '<div style="font-weight:600; font-size:13.5px;">' + esc(dobIso ? formatThaiDate(dobIso) : '-') + '</div>' +
               (ageObj
                 ? '<div style="margin-top:3px;"><span class="badge badge-info">อายุ ' + esc(ageObj.label) + '</span></div>'
                 : '<div style="font-size:12px; color:var(--text-muted);">ยังไม่ระบุวันเกิด</div>') +
             '</td>' +
-            '<td>' +
+            '<td data-label="ผู้ปกครอง">' +
               '<div style="font-weight:600;">' + esc(st.guardianName || '-') + '</div>' +
               '<div style="font-size:12px; color:var(--text-muted);">' +
                 [st.guardianRelation ? '(' + st.guardianRelation + ')' : '', gPhoneFmt].filter(Boolean).join(' ') +
               '</div>' +
             '</td>' +
-            '<td style="white-space:nowrap;">' +
+            '<td data-label="เบอร์ฉุกเฉิน" style="white-space:nowrap;">' +
               phoneLinkHtml(st.emergencyContact || st.guardianPhone) +
             '</td>' +
-            '<td>' + lineHtml + '</td>' +
-            '<td>' + webHtml + '</td>' +
-            '<td style="white-space:nowrap;">' +
+            '<td data-label="บัญชี LINE">' + lineHtml + '</td>' +
+            '<td data-label="บัญชีเว็บ">' + webHtml + '</td>' +
+            '<td data-label="ความครบ" style="white-space:nowrap;">' +
               '<div style="display:inline-flex; flex-direction:column; align-items:center; gap:3px;">' +
                 '<span style="font-size:11.5px; font-weight:700;">' + st.completeness + '%</span>' +
                 '<div class="progress-bar" style="width:42px; height:5px;"><div class="progress-fill ' + progressClass(st.completeness) + '" style="width:' + st.completeness + '%;"></div></div>' +
               '</div>' +
             '</td>' +
-            '<td style="white-space:nowrap;">' +
+            '<td data-label="จัดการ" style="white-space:nowrap;">' +
               '<button type="button" class="btn btn-soft btn-sm" onclick="viewStudentDetail(\'' + esc(st.studentId) + '\')">ดู</button> ' +
               '<button type="button" class="btn btn-secondary btn-sm" onclick="editStudentById(\'' + esc(st.studentId) + '\')">แก้ไข</button> ' +
               '<button type="button" class="btn btn-danger-soft btn-sm" onclick="handleDeleteStudent(\'' + esc(st.studentId) + '\')">ลบ</button>' +
@@ -10650,8 +10885,8 @@
                 : '<button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px; font-size:11.5px;" onclick="quickUploadStudentPhotoForScan(\'' + esc(r.studentId) + '\')">+ อัปโหลดรูปโปรไฟล์</button>');
 
           return '<tr>' +
-            '<td><strong>' + esc(r.number || '-') + '</strong></td>' +
-            '<td>' +
+            '<td data-label="เลขที่"><strong>' + esc(r.number || '-') + '</strong></td>' +
+            '<td data-label="" class="mc-full">' +
               '<div style="display:flex; align-items:center; gap:10px;">' +
                 avatarHtml(r.photoUrl, r.fullName, 'avatar-sm') +
                 '<div>' +
@@ -10663,7 +10898,7 @@
                 '</div>' +
               '</div>' +
             '</td>' +
-            '<td>' +
+            '<td data-label="เช็คสถานะ" class="mc-full">' +
               '<div class="att-btn-group">' +
                 '<button type="button" class="att-pill' + (stCode === 'present' ? ' active-present' : '') + '" onclick="markStudentAttendance(\'' + esc(r.studentId) + '\', \'present\')">มา</button>' +
                 '<button type="button" class="att-pill' + (stCode === 'absent' ? ' active-absent' : '') + '" onclick="markStudentAttendance(\'' + esc(r.studentId) + '\', \'absent\')">ขาด</button>' +
@@ -10671,8 +10906,8 @@
                 '<button type="button" class="att-pill' + (stCode === 'sick_leave' ? ' active-sick_leave' : '') + '" onclick="markStudentAttendance(\'' + esc(r.studentId) + '\', \'sick_leave\')">ลาป่วย</button>' +
               '</div>' +
             '</td>' +
-            '<td>' + methodBadge + '</td>' +
-            '<td style="font-size:12.5px; color:var(--text-secondary); max-width:220px;">' + esc(r.note || '-') + '</td>' +
+            '<td data-label="แหล่งข้อมูล">' + methodBadge + '</td>' +
+            '<td data-label="หมายเหตุ" style="font-size:12.5px; color:var(--text-secondary); max-width:220px;">' + esc(r.note || '-') + '</td>' +
           '</tr>';
         }).join('');
 
@@ -10696,7 +10931,7 @@
       '</div>' +
 
       '<div class="table-wrap">' +
-        '<table class="data-table">' +
+        '<table class="data-table mobile-cards-table">' +
           '<thead><tr><th>เลขที่</th><th>นักเรียน / รูปโปรไฟล์สแกนหน้า</th><th>เช็คสถานะ (แก้ไขเองได้)</th><th>แหล่งข้อมูล</th><th>หมายเหตุ / เหตุผลลา</th></tr></thead>' +
           '<tbody>' + trHtml + '</tbody>' +
         '</table>' +
