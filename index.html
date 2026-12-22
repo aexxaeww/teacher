@@ -128,16 +128,83 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: linear-gradient(145deg, #f4f7f9 0%, #e7f2f5 100%);
+    background: linear-gradient(160deg, #f8fafc 0%, #eef4f6 100%);
   }
 
   .boot-card {
     text-align: center;
-    background: var(--surface);
-    padding: 36px 40px;
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
-    border: 1px solid var(--border);
+    background: transparent;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .boot-logo-wrap {
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 20px;
+  }
+
+  .boot-logo {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.12));
+  }
+
+  .boot-logo-fallback {
+    width: 80px;
+    height: 80px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, #0b3948 0%, #0f4c5c 55%, #186a7a 100%);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 24px rgba(15, 76, 92, 0.22);
+  }
+
+  .boot-title {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 18px;
+  }
+
+  .boot-progress-track {
+    width: 240px;
+    max-width: 82vw;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.1);
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .boot-progress-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 42%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0f4c5c 0%, #1d8094 100%);
+    animation: bootProgressSlide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes bootProgressSlide {
+    0%   { left: -42%; width: 38%; }
+    50%  { left: 26%;  width: 52%; }
+    100% { left: 102%; width: 38%; }
+  }
+
+  .boot-sub {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    margin-top: 12px;
   }
 
   .spinner {
@@ -696,8 +763,10 @@
       height: 100dvh;
       overflow-y: auto;
     }
+    .main-area,
     .main-content {
       margin-left: var(--sidebar-w);
+      width: calc(100% - var(--sidebar-w));
       min-width: 0;
       flex: 1;
     }
@@ -2813,11 +2882,37 @@
   <!-- Initial Boot Loader -->
   <div id="bootScreen" class="boot-screen">
     <div class="boot-card">
-      <div class="spinner" aria-hidden="true"></div>
-      <div style="font-weight:700; font-size:16px;">กำลังเชื่อมต่อระบบครูประจำชั้น</div>
-      <div style="font-size:13px; color:var(--text-muted); margin-top:4px;">โปรดรอสักครู่...</div>
+      <div class="boot-logo-wrap">
+        <img id="bootSchoolLogo" class="boot-logo hidden" alt="ตราโรงเรียน">
+        <div id="bootLogoFallback" class="boot-logo-fallback" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        </div>
+      </div>
+      <div id="bootSchoolName" class="boot-title">ระบบครูประจำชั้น</div>
+      <div class="boot-progress-track" role="progressbar" aria-label="กำลังโหลดระบบ">
+        <div class="boot-progress-bar"></div>
+      </div>
+      <div class="boot-sub">กำลังเชื่อมต่อระบบ โปรดรอสักครู่...</div>
     </div>
   </div>
+  <script>
+    (function () {
+      try {
+        var logo = localStorage.getItem('homeroom_school_logo') || '';
+        var name = localStorage.getItem('homeroom_school_name') || '';
+        if (logo && (/^data:image\//i.test(logo) || /^https?:\/\//i.test(logo))) {
+          var img = document.getElementById('bootSchoolLogo');
+          var fb = document.getElementById('bootLogoFallback');
+          if (img) { img.src = logo; img.classList.remove('hidden'); }
+          if (fb) fb.classList.add('hidden');
+        }
+        if (name) {
+          var t = document.getElementById('bootSchoolName');
+          if (t) t.textContent = name;
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- ========================================================================
        AUTHENTICATION VIEW (Sign In & Role-based Sign Up)
@@ -6706,6 +6801,19 @@
     if (elWelcome && c.welcomeMessage) elWelcome.textContent = c.welcomeMessage;
 
     const logoSrc = safeImgSrc(c.schoolLogoUrl);
+    try {
+      if (logoSrc) localStorage.setItem('homeroom_school_logo', logoSrc);
+      if (c.schoolName) localStorage.setItem('homeroom_school_name', c.schoolName);
+    } catch (e) {}
+    const bootLogo = document.getElementById('bootSchoolLogo');
+    const bootFb = document.getElementById('bootLogoFallback');
+    const bootName = document.getElementById('bootSchoolName');
+    if (bootLogo && bootFb && logoSrc) {
+      bootLogo.src = logoSrc;
+      bootLogo.classList.remove('hidden');
+      bootFb.classList.add('hidden');
+    }
+    if (bootName && c.schoolName) bootName.textContent = c.schoolName;
     const heroLogo = document.getElementById('heroSchoolLogo');
     const sideLogoImg = document.getElementById('sidebarLogoImg');
     const sideLogoSvg = document.getElementById('sidebarLogo');
