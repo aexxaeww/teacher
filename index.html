@@ -11,6 +11,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230b3948'/%3E%3Cstop offset='52%25' stop-color='%230f4c5c'/%3E%3Cstop offset='100%25' stop-color='%23186a7a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='32' cy='13.5' rx='4.5' ry='3.5'/%3E%3Cpath d='M21.5 33c-1.2-4.2-.8-8.5.5-11 1.3-4.2 5.2-6 10-6s8.7 1.8 10 6c1.3 2.5 1.7 6.8.5 11'/%3E%3Cpath d='M24.2 23.5c0 6.2 3.2 10.8 7.8 10.8s7.8-4.6 7.8-10.8'/%3E%3Ccircle cx='28.5' cy='26' r='2.3'/%3E%3Ccircle cx='35.5' cy='26' r='2.3'/%3E%3Cpath d='M16 52c.3-7.5 4.5-11.5 10.5-12.8L32 46l5.5-6.8C43.5 40.5 47.7 44.5 48 52'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.ico" sizes="any">
@@ -3043,10 +3045,82 @@
       align-items: stretch;
     }
   }
+
+  /* ========================================================================
+     Performance UX: Instant Tap, Offscreen Content-Visibility, Sync Indicators
+     ======================================================================== */
+  button, a, .btn, .nav-item, .filter-pill, .subtab-btn, .att-btn {
+    touch-action: manipulation;
+  }
+
+  .announcement-card,
+  .leave-card,
+  .portfolio-item-card,
+  .behavior-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+  }
+
+  .top-sync-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+    background: linear-gradient(90deg, transparent 0%, #0ea5a4 35%, #fbbf24 65%, transparent 100%);
+    background-size: 200% 100%;
+  }
+
+  .top-sync-bar.active {
+    opacity: 1;
+    animation: topSyncSlide 1.05s linear infinite;
+  }
+
+  @keyframes topSyncSlide {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  .save-sync-pill {
+    position: fixed;
+    right: 16px;
+    bottom: 76px;
+    z-index: 9990;
+    background: rgba(15, 76, 92, 0.92);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+
+  .save-sync-pill.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (min-width: 901px) {
+    .save-sync-pill {
+      bottom: 20px;
+    }
+  }
 </style>
 
 </head>
 <body>
+  <!-- Subtle Background Sync Progress Bar & Batch Save Pill -->
+  <div id="topSyncBar" class="top-sync-bar" aria-hidden="true"></div>
+  <div id="saveSyncPill" class="save-sync-pill" role="status" aria-live="polite"></div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
@@ -4733,6 +4807,68 @@
 
   const TOKEN_KEY = 'homeroom_hub_token_v1';
   const LAST_VIEW_KEY = 'homeroom_hub_last_view_v1';
+  const BOOT_CACHE_KEY = 'homeroom_hub_boot_cache_v1';
+  const VIEW_FRESH_MS = 25000;
+
+  function saveBootCache() {
+    try {
+      if (!state.token || !state.user) return;
+      const payload = JSON.stringify({
+        tp: state.token.slice(0, 16),
+        user: state.user,
+        config: state.config,
+        dashboard: state.dashboard,
+        badges: state.badges,
+        ts: Date.now()
+      });
+      if (payload.length < 300000) {
+        localStorage.setItem(BOOT_CACHE_KEY, payload);
+      }
+    } catch (e) {}
+  }
+
+  function loadBootCache(token) {
+    try {
+      if (!token) return null;
+      const raw = localStorage.getItem(BOOT_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || parsed.tp !== token.slice(0, 16) || !parsed.user) return null;
+      if (Date.now() - Number(parsed.ts || 0) > 12 * 3600 * 1000) return null;
+      return parsed;
+    } catch (e) { return null; }
+  }
+
+  function clearBootCache() {
+    try { localStorage.removeItem(BOOT_CACHE_KEY); } catch (e) {}
+  }
+
+  let topSyncCount = 0;
+  function setTopSyncing(active) {
+    topSyncCount = Math.max(0, topSyncCount + (active ? 1 : -1));
+    const bar = document.getElementById('topSyncBar');
+    if (bar) bar.classList.toggle('active', topSyncCount > 0);
+  }
+
+  function updateSaveSyncPill(pendingCount, isSaving) {
+    const pill = document.getElementById('saveSyncPill');
+    if (!pill) return;
+    if (pendingCount > 0 || isSaving) {
+      pill.textContent = isSaving
+        ? 'กำลังบันทึกข้อมูล...'
+        : ('รอส่ง ' + pendingCount + ' รายการ...');
+      pill.classList.add('visible');
+    } else {
+      pill.classList.remove('visible');
+    }
+  }
+
+  function invalidateViews() {
+    if (!state.viewLoadedAt) state.viewLoadedAt = {};
+    for (let i = 0; i < arguments.length; i++) {
+      delete state.viewLoadedAt[arguments[i]];
+    }
+  }
 
   function saveLastViewState(viewId, portfolioId) {
     try {
@@ -4780,7 +4916,11 @@
       date: '',
       data: null,
       yearMonth: '',
-      monthly: null
+      monthly: null,
+      byDateCache: {},
+      byDateLoadedAt: {},
+      byMonthCache: {},
+      byMonthLoadedAt: {}
     },
     adminData: null,
     csvPendingRows: [],
@@ -4803,7 +4943,8 @@
     parentAttendance: null,
     parentAttMonth: '',
     mobileMoreOpen: false,
-    viewLoaded: {}
+    viewLoaded: {},
+    viewLoadedAt: {}
   };
 
   const SUBJECTS_17 = [
@@ -5216,85 +5357,144 @@
     return u.indexOf('PASTE_YOUR_GAS') !== -1;
   }
 
+  const READ_ONLY_APIS = {
+    apiGetPublicConfig: true,
+    apiGetDashboard: true,
+    apiGetAnnouncements: true,
+    apiGetStudents: true,
+    apiGetLeaveRequests: true,
+    apiGetAdminPanel: true,
+    apiGetDocuments: true,
+    apiGetDocumentRecords: true,
+    apiGetAttendanceByDate: true,
+    apiGetAttendanceMonthlySummary: true,
+    apiGetAttendanceTermSummary: true,
+    apiGetMyChildrenAttendance: true,
+    apiGetClassSchedule: true,
+    apiGetHomeVisits: true,
+    apiGetBehaviorNotes: true,
+    apiGetAssignments: true,
+    apiGetAssignmentRecords: true,
+    apiGetAppointments: true,
+    apiGetPortfolios: true,
+    apiGetPortfolioDetail: true
+  };
+  const inFlightReads = {};
+
   function callApi(fnName) {
     const args = Array.prototype.slice.call(arguments, 1);
-    if (isGasEnv()) {
-      return new Promise(function (resolve, reject) {
-        try {
-          const runner = google.script.run
-            .withSuccessHandler(function (res) {
-              if (res && res.error === 'SESSION_EXPIRED') {
-                handleSessionExpired();
-              }
-              resolve(res);
-            })
-            .withFailureHandler(function (err) {
-              reject(err);
-            });
-          if (typeof runner[fnName] !== 'function') {
-            reject(new Error('ไม่พบฟังก์ชันฝั่งเซิร์ฟเวอร์: ' + fnName));
-            return;
-          }
-          runner[fnName].apply(runner, args);
-        } catch (err) {
-          reject(err);
-        }
-      });
+
+    // Deduplicate identical concurrent read-only API calls
+    let dedupKey = '';
+    if (READ_ONLY_APIS[fnName]) {
+      try { dedupKey = fnName + ':' + JSON.stringify(args); } catch (e) {}
+      if (dedupKey && inFlightReads[dedupKey]) {
+        return inFlightReads[dedupKey];
+      }
     }
 
-    const externalUrl = getExternalApiUrl();
-    if (externalUrl) {
-      const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const timerId = controller ? setTimeout(function () { controller.abort(); }, 45000) : null;
-      const fetchOpts = {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ fn: fnName, args: args })
-      };
-      if (controller) fetchOpts.signal = controller.signal;
-      return fetch(externalUrl, fetchOpts)
-        .then(function (resp) {
-          if (timerId) clearTimeout(timerId);
-          if (!resp.ok) {
-            throw new Error('เซิร์ฟเวอร์ตอบกลับรหัส ' + resp.status);
-          }
-          return resp.text();
-        })
-        .then(function (text) {
-          let data = null;
+    const execCall = function () {
+      if (isGasEnv()) {
+        return new Promise(function (resolve, reject) {
           try {
-            data = JSON.parse(text);
-          } catch (parseErr) {
-            throw new Error('ไม่สามารถอ่านข้อมูลจาก Google Apps Script ได้ กรุณาตรวจสอบว่า Deploy เวอร์ชันล่าสุดและตั้งสิทธิ์เป็น "ทุกคน" แล้ว');
+            const runner = google.script.run
+              .withSuccessHandler(function (res) {
+                if (res && res.error === 'SESSION_EXPIRED') {
+                  handleSessionExpired();
+                }
+                resolve(res);
+              })
+              .withFailureHandler(function (err) {
+                reject(err);
+              });
+            if (typeof runner[fnName] !== 'function') {
+              reject(new Error('ไม่พบฟังก์ชันฝั่งเซิร์ฟเวอร์: ' + fnName));
+              return;
+            }
+            runner[fnName].apply(runner, args);
+          } catch (err) {
+            reject(err);
           }
-          if (data && data.error === 'SESSION_EXPIRED') {
-            handleSessionExpired();
-          }
-          return data;
-        })
-        .catch(function (err) {
-          if (timerId) clearTimeout(timerId);
-          if (err && err.name === 'AbortError') {
-            throw new Error('การเชื่อมต่อใช้เวลานานเกินไป (45 วินาที) กรุณาลองกดใหม่อีกครั้ง');
-          }
-          throw err;
         });
-    }
+      }
 
-    if (isApiConfigPlaceholder()) {
-      return Promise.resolve({
-        ok: false,
-        error: 'ยังไม่ได้ใส่ลิงก์ Web App ของ Google Apps Script ในไฟล์ config.js กรุณาเปิดไฟล์ config.js บน GitHub แล้ววางลิงก์ https://script.google.com/macros/s/.../exec ของคุณครูครับ'
-      });
-    }
+      const externalUrl = getExternalApiUrl();
+      if (externalUrl) {
+        const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        const timerId = controller ? setTimeout(function () { controller.abort(); }, 45000) : null;
+        const fetchOpts = {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ fn: fnName, args: args })
+        };
+        if (controller) fetchOpts.signal = controller.signal;
+        return fetch(externalUrl, fetchOpts)
+          .then(function (resp) {
+            if (timerId) clearTimeout(timerId);
+            if (!resp.ok) {
+              throw new Error('เซิร์ฟเวอร์ตอบกลับรหัส ' + resp.status);
+            }
+            return resp.text();
+          })
+          .then(function (text) {
+            let data = null;
+            try {
+              data = JSON.parse(text);
+            } catch (parseErr) {
+              throw new Error('ไม่สามารถอ่านข้อมูลจาก Google Apps Script ได้ กรุณาตรวจสอบว่า Deploy เวอร์ชันล่าสุดและตั้งสิทธิ์เป็น "ทุกคน" แล้ว');
+            }
+            if (data && data.error === 'SESSION_EXPIRED') {
+              handleSessionExpired();
+            }
+            return data;
+          })
+          .catch(function (err) {
+            if (timerId) clearTimeout(timerId);
+            if (err && err.name === 'AbortError') {
+              throw new Error('การเชื่อมต่อใช้เวลานานเกินไป (45 วินาที) กรุณาลองกดใหม่อีกครั้ง');
+            }
+            throw err;
+          });
+      }
 
-    return mockServerCall(fnName, args);
+      if (isApiConfigPlaceholder()) {
+        return Promise.resolve({
+          ok: false,
+          error: 'ยังไม่ได้ใส่ลิงก์ Web App ของ Google Apps Script ในไฟล์ config.js กรุณาเปิดไฟล์ config.js บน GitHub แล้ววางลิงก์ https://script.google.com/macros/s/.../exec ของคุณครูครับ'
+        });
+      }
+
+      return mockServerCall(fnName, args);
+    };
+
+    const promise = execCall();
+    if (dedupKey) {
+      inFlightReads[dedupKey] = promise;
+      const cleanup = function () { delete inFlightReads[dedupKey]; };
+      promise.then(cleanup, cleanup);
+    } else if (!READ_ONLY_APIS[fnName] && fnName !== 'apiGetSession' && fnName !== 'apiLogin' && fnName !== 'apiRegister' && fnName !== 'apiLogout') {
+      // Any write/mutation automatically marks views stale so post-save loadView() always fetches fresh data
+      promise.then(function (res) {
+        if (res && res.ok) {
+          state.viewLoadedAt = {};
+          if (state.attendance) {
+            state.attendance.byDateLoadedAt = {};
+            state.attendance.byMonthLoadedAt = {};
+          }
+        }
+      }, function () {});
+    }
+    return promise;
   }
 
   function handleSessionExpired() {
+    clearBootCache();
     saveToken('');
     state.user = null;
+    state.dashboard = null;
+    state.viewLoaded = {};
+    state.viewLoadedAt = {};
     renderAuthView();
     showToast('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'info');
   }
@@ -5561,6 +5761,83 @@
           if (role && u.role !== role) return { err: 'คุณไม่มีสิทธิ์ดำเนินการนี้' };
           return { user: u };
         };
+
+        if (fnName === 'apiRecordAttendanceBatch') {
+          const auth = getAuth(args[0], 'teacher');
+          if (auth.err) return resolve({ ok: false, error: auth.err });
+          const p = args[1] || {};
+          const items = Array.isArray(p.items) ? p.items : [];
+          const clk = thaiNowClockParts();
+          const defDate = p.date || clk.date;
+          if (!db.attendance) db.attendance = [];
+          items.forEach(function (it) {
+            if (!it || !it.studentId) return;
+            const d = it.date || defDate;
+            const st = it.status === 'late' || it.status === 'auto' ? 'present' : (it.status || 'present');
+            const ex = db.attendance.find(function (a) { return a.date === d && a.studentId === it.studentId; });
+            const rec = {
+              attendanceId: ex ? ex.attendanceId : ('ATT-' + Date.now() + Math.random().toString(36).slice(2, 5)),
+              date: d, studentId: it.studentId, status: st,
+              checkInTime: st === 'present' ? (it.checkInTime || clk.time) : '',
+              method: it.method === 'face' ? 'face' : 'manual',
+              note: it.note || '', updatedAt: now, updatedBy: auth.user.fullName
+            };
+            if (ex) Object.assign(ex, rec);
+            else db.attendance.push(rec);
+          });
+          saveMockDb(db);
+          return resolve({ ok: true, savedCount: items.length, thaiOfficialTime: clk.time });
+        }
+
+        if (fnName === 'apiSaveDocumentRecordsBatch') {
+          const auth = getAuth(args[0], 'teacher');
+          if (auth.err) return resolve({ ok: false, error: auth.err });
+          const p = args[1] || {};
+          const items = Array.isArray(p.items) ? p.items : [];
+          if (!db.docRecords) db.docRecords = [];
+          items.forEach(function (it) {
+            if (!it || !it.studentId) return;
+            const ex = db.docRecords.find(function (r) { return r.docId === p.docId && r.studentId === it.studentId; });
+            const rec = {
+              recordId: ex ? ex.recordId : ('DR-' + Date.now() + Math.random().toString(36).slice(2, 5)),
+              docId: p.docId, studentId: it.studentId,
+              submissionStatus: it.submissionStatus || 'not_submitted',
+              consentStatus: it.consentStatus || 'pending',
+              paymentStatus: it.paymentStatus || 'unpaid',
+              paidAmount: it.paidAmount || '',
+              deliveredQty: it.deliveredQty || '',
+              items: Array.isArray(it.items) ? it.items : (ex && ex.items ? ex.items : []),
+              recordType: it.recordType || '',
+              note: it.note || '', updatedAt: now, updatedBy: auth.user.fullName
+            };
+            if (ex) Object.assign(ex, rec);
+            else db.docRecords.push(rec);
+          });
+          saveMockDb(db);
+          return resolve({ ok: true, savedCount: items.length });
+        }
+
+        if (fnName === 'apiSaveAssignmentRecordsBatch') {
+          const auth = getAuth(args[0], 'teacher');
+          if (auth.err) return resolve({ ok: false, error: auth.err });
+          const p = args[1] || {};
+          const items = Array.isArray(p.items) ? p.items : [];
+          if (!db.assignmentRecords) db.assignmentRecords = [];
+          items.forEach(function (it) {
+            if (!it || !it.studentId) return;
+            const ex = db.assignmentRecords.find(function (r) { return r.assignmentId === p.assignmentId && r.studentId === it.studentId; });
+            const rec = {
+              recordId: ex ? ex.recordId : ('HWR-' + Date.now() + Math.random().toString(36).slice(2, 5)),
+              assignmentId: p.assignmentId, studentId: it.studentId,
+              status: it.status || 'pending', note: it.note || '',
+              updatedAt: now, updatedBy: auth.user.fullName
+            };
+            if (ex) Object.assign(ex, rec);
+            else db.assignmentRecords.push(rec);
+          });
+          saveMockDb(db);
+          return resolve({ ok: true, savedCount: items.length });
+        }
 
         if (fnName === 'apiGetPublicConfig') {
           return resolve({ ok: true, config: mockPublicConfig(db) });
@@ -7171,6 +7448,7 @@
       if (res.config) state.config = res.config;
       showToast('ยินดีต้อนรับ ' + res.user.fullName, 'success');
       enterApp();
+      scheduleIdlePrefetch();
     } catch (err) {
       showAuthError('เกิดข้อผิดพลาดในการเชื่อมต่อ: ' + (err.message || err));
     } finally {
@@ -7225,10 +7503,12 @@
   window.handleLogout = async function () {
     const token = state.token;
     clearLastViewState();
+    clearBootCache();
     saveToken('');
     state.user = null;
     state.dashboard = null;
     state.viewLoaded = {};
+    state.viewLoadedAt = {};
     try { await callApi('apiLogout', token); } catch (e) {}
     renderAuthView();
     showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
@@ -7556,6 +7836,21 @@
       if (viewId === 'announcements') { renderAnnouncementsView(); return true; }
       if (viewId === 'students') { renderStudentsView(); return true; }
       if (viewId === 'documents' && !state.selectedDocDetail) { renderDocumentsView(); return true; }
+      if (viewId === 'portfolio') {
+        if (state.selectedPortfolioId && state.selectedPortfolioDetail && state.selectedPortfolioDetail.portfolio && state.selectedPortfolioDetail.portfolio.portfolioId === state.selectedPortfolioId) {
+          renderPortfolioDetailView();
+          return true;
+        }
+        if (!state.selectedPortfolioId && Array.isArray(state.portfolios)) {
+          renderPortfoliosView();
+          return true;
+        }
+      }
+      if (viewId === 'attendance') {
+        const tab = state.attendance.subTab;
+        if (tab === 'monthly' && state.attendance.monthly) { renderAttendancePage(); return true; }
+        if (tab !== 'monthly' && state.attendance.data) { renderAttendancePage(); return true; }
+      }
       if (viewId === 'my_attendance' && state.parentAttendance) { renderParentAttendanceView(); return true; }
       if (viewId === 'homework' && !state.selectedAssignmentDetail) { renderHomeworkAndScheduleView(); return true; }
       if (viewId === 'behavior') { renderBehaviorView(); return true; }
@@ -7565,18 +7860,77 @@
     return false;
   }
 
-  async function loadView(viewId) {
+  let idlePrefetchScheduled = false;
+  function scheduleIdlePrefetch() {
+    if (idlePrefetchScheduled || !state.token || !state.user) return;
+    idlePrefetchScheduled = true;
+    const run = function () {
+      if (!state.token || !state.user) return;
+      const tasks = [];
+      if (!state.viewLoaded.announcements) {
+        tasks.push(
+          callApi('apiGetAnnouncements', state.token).then(function (res) {
+            if (res && res.ok) {
+              state.announcements = res.announcements || [];
+              state.viewLoaded.announcements = true;
+              state.viewLoadedAt.announcements = Date.now();
+            }
+          }).catch(function () {})
+        );
+      }
+      if (!state.viewLoaded.students && (!state.students || !state.students.length)) {
+        tasks.push(
+          callApi('apiGetStudents', state.token).then(function (res) {
+            if (res && res.ok) {
+              state.students = res.students || [];
+              state.viewLoaded.students = true;
+              state.viewLoadedAt.students = Date.now();
+            }
+          }).catch(function () {})
+        );
+      }
+      if (tasks.length) Promise.all(tasks);
+    };
+    setTimeout(function () {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(run, { timeout: 3000 });
+      } else {
+        run();
+      }
+    }, 1200);
+  }
+
+  async function loadView(viewId, forceRefresh) {
     const hasCache = renderCachedViewIfReady(viewId);
+    const lastLoaded = (state.viewLoadedAt && state.viewLoadedAt[viewId]) || 0;
+    const isFresh = hasCache && !forceRefresh && (Date.now() - lastLoaded < VIEW_FRESH_MS);
+
+    if (viewId === 'attendance') {
+      const clk = thaiNowClockParts();
+      if (!state.attendance.date) state.attendance.date = clk.date;
+      if (!state.attendance.yearMonth) state.attendance.yearMonth = clk.date.slice(0, 7);
+      await loadAttendanceCurrentSubTab(!!forceRefresh);
+      return;
+    }
+
+    if (isFresh) {
+      return;
+    }
+
     if (!hasCache) renderPageLoading();
+    else setTopSyncing(true);
     const stillOnView = function () { return state.currentView === viewId; };
+    const needStudents = !state.students || !state.students.length || (Date.now() - ((state.viewLoadedAt && state.viewLoadedAt.students) || 0) > 60000);
     try {
       if (viewId === 'dashboard') {
         const res = await callApi('apiGetDashboard', state.token);
         if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลไม่สำเร็จ', 'error');
         state.dashboard = res;
         state.viewLoaded.dashboard = true;
+        state.viewLoadedAt.dashboard = Date.now();
         if (res.badges) state.badges = res.badges;
         if (res.config) state.config = res.config;
+        saveBootCache();
         if (!stillOnView()) return;
         renderShellChrome();
         renderDashboardView();
@@ -7585,29 +7939,31 @@
         if (!res || !res.ok) return showToast((res && res.error) || 'โหลดประกาศไม่สำเร็จ', 'error');
         state.announcements = res.announcements || [];
         state.viewLoaded.announcements = true;
+        state.viewLoadedAt.announcements = Date.now();
         if (stillOnView()) renderAnnouncementsView();
       } else if (viewId === 'students') {
         const isTeacher = state.user.role === 'teacher';
         if (isTeacher && state.studentsSubTab === 'visits') {
-          const [stRes, hvRes] = await Promise.all([
-            callApi('apiGetStudents', state.token),
-            callApi('apiGetHomeVisits', state.token)
-          ]);
-          if (stRes && stRes.ok) state.students = stRes.students || [];
+          const calls = [callApi('apiGetHomeVisits', state.token)];
+          if (needStudents) calls.push(callApi('apiGetStudents', state.token));
+          const results = await Promise.all(calls);
+          const hvRes = results[0];
           state.homeVisits = (hvRes && hvRes.ok) ? (hvRes.visits || []) : [];
+          if (results[1] && results[1].ok) state.students = results[1].students || [];
         } else if (isTeacher && state.studentsSubTab === 'notes') {
-          const [stRes, bnRes] = await Promise.all([
-            callApi('apiGetStudents', state.token),
-            callApi('apiGetBehaviorNotes', state.token)
-          ]);
-          if (stRes && stRes.ok) state.students = stRes.students || [];
+          const calls = [callApi('apiGetBehaviorNotes', state.token)];
+          if (needStudents) calls.push(callApi('apiGetStudents', state.token));
+          const results = await Promise.all(calls);
+          const bnRes = results[0];
           state.behaviorNotes = (bnRes && bnRes.ok) ? (bnRes.notes || []) : [];
+          if (results[1] && results[1].ok) state.students = results[1].students || [];
         } else {
           const res = await callApi('apiGetStudents', state.token);
           if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลนักเรียนไม่สำเร็จ', 'error');
           state.students = res.students || [];
         }
         state.viewLoaded.students = true;
+        state.viewLoadedAt.students = Date.now();
         if (stillOnView()) renderStudentsView();
       } else if (viewId === 'documents') {
         state.selectedDocDetail = null;
@@ -7616,6 +7972,7 @@
         state.documents = res.documents || [];
         state.parentReceipts = res.parentReceipts || [];
         state.viewLoaded.documents = true;
+        state.viewLoadedAt.documents = Date.now();
         if (stillOnView()) renderDocumentsView();
       } else if (viewId === 'portfolio') {
         if (state.selectedPortfolioId) {
@@ -7623,6 +7980,7 @@
           if (res && res.ok) {
             state.selectedPortfolioDetail = res;
             state.viewLoaded.portfolio = true;
+            state.viewLoadedAt.portfolio = Date.now();
             if (stillOnView()) renderPortfolioDetailView();
             return;
           }
@@ -7637,14 +7995,14 @@
         const res = results[0];
         if (!res || !res.ok) return showToast((res && res.error) || 'โหลดแฟ้มผลงานไม่สำเร็จ', 'error');
         state.portfolios = res.portfolios || [];
-        if (results[1] && results[1].ok) state.students = results[1].students || [];
+        if (results[1] && results[1].ok) {
+          state.students = results[1].students || [];
+          state.viewLoaded.students = true;
+          state.viewLoadedAt.students = Date.now();
+        }
         state.viewLoaded.portfolio = true;
+        state.viewLoadedAt.portfolio = Date.now();
         if (stillOnView()) renderPortfoliosView();
-      } else if (viewId === 'attendance') {
-        const clk = thaiNowClockParts();
-        if (!state.attendance.date) state.attendance.date = clk.date;
-        if (!state.attendance.yearMonth) state.attendance.yearMonth = clk.date.slice(0, 7);
-        await loadAttendanceCurrentSubTab();
       } else if (viewId === 'my_attendance') {
         const clk = thaiNowClockParts();
         if (!state.parentAttMonth) state.parentAttMonth = clk.date.slice(0, 7);
@@ -7652,6 +8010,7 @@
         if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลการมาเรียนไม่สำเร็จ', 'error');
         state.parentAttendance = res;
         state.viewLoaded.my_attendance = true;
+        state.viewLoadedAt.my_attendance = Date.now();
         if (stillOnView()) renderParentAttendanceView();
       } else if (viewId === 'homework') {
         state.selectedAssignmentDetail = null;
@@ -7666,18 +8025,28 @@
         state.assignments = (results[0] && results[0].ok) ? (results[0].assignments || []) : [];
         state.noHomeworkToday = !!(results[0] && results[0].noHomeworkToday);
         state.appointments = (results[1] && results[1].ok) ? (results[1].appointments || []) : [];
-        if (results[2] && results[2].ok) state.students = results[2].students || [];
+        if (results[2] && results[2].ok) {
+          state.students = results[2].students || [];
+          state.viewLoaded.students = true;
+          state.viewLoadedAt.students = Date.now();
+        }
         state.viewLoaded.homework = true;
+        state.viewLoadedAt.homework = Date.now();
         if (stillOnView()) renderHomeworkAndScheduleView();
       } else if (viewId === 'leaves') {
-        const [lvRes, stRes] = await Promise.all([
-          callApi('apiGetLeaveRequests', state.token),
-          callApi('apiGetStudents', state.token)
-        ]);
+        const calls = [callApi('apiGetLeaveRequests', state.token)];
+        if (needStudents) calls.push(callApi('apiGetStudents', state.token));
+        const results = await Promise.all(calls);
+        const lvRes = results[0];
         if (!lvRes || !lvRes.ok) return showToast((lvRes && lvRes.error) || 'โหลดข้อมูลไม่สำเร็จ', 'error');
         state.leaves = lvRes.leaves || [];
-        if (stRes && stRes.ok) state.students = stRes.students || [];
+        if (results[1] && results[1].ok) {
+          state.students = results[1].students || [];
+          state.viewLoaded.students = true;
+          state.viewLoadedAt.students = Date.now();
+        }
         state.viewLoaded.leaves = true;
+        state.viewLoadedAt.leaves = Date.now();
         if (stillOnView()) renderLeavesView();
       } else if (viewId === 'behavior') {
         const calls = [callApi('apiGetBehaviorNotes', state.token)];
@@ -7689,14 +8058,20 @@
         if (!bnRes || !bnRes.ok) return showToast((bnRes && bnRes.error) || 'โหลดข้อมูลพฤติกรรมไม่สำเร็จ', 'error');
         state.behaviorNotes = bnRes.notes || [];
         state.behaviorSummary = bnRes.summary || [];
-        if (results[1] && results[1].ok) state.students = results[1].students || [];
+        if (results[1] && results[1].ok) {
+          state.students = results[1].students || [];
+          state.viewLoaded.students = true;
+          state.viewLoadedAt.students = Date.now();
+        }
         state.viewLoaded.behavior = true;
+        state.viewLoadedAt.behavior = Date.now();
         if (stillOnView()) renderBehaviorView();
       } else if (viewId === 'admin') {
         const res = await callApi('apiGetAdminPanel', state.token);
         if (!res || !res.ok) return showToast((res && res.error) || 'โหลดการตั้งค่าไม่สำเร็จ', 'error');
         state.adminData = res;
         state.viewLoaded.admin = true;
+        state.viewLoadedAt.admin = Date.now();
         if (stillOnView()) renderAdminView();
       }
     } catch (err) {
@@ -7709,11 +8084,13 @@
             '<button type="button" class="btn btn-primary btn-sm" onclick="retryCurrentView()">↻ ลองโหลดใหม่</button>' +
           '</div>';
       }
+    } finally {
+      if (hasCache) setTopSyncing(false);
     }
   }
 
   window.retryCurrentView = function () {
-    loadView(state.currentView || 'dashboard');
+    loadView(state.currentView || 'dashboard', true);
   };
 
   /* ========================================================================
@@ -8285,9 +8662,13 @@
     updateAnnouncementsList();
   };
 
+  let annQueryTimer = null;
   window.setAnnQuery = function (q) {
     state.filters.annQuery = q;
-    updateAnnouncementsList();
+    if (annQueryTimer) clearTimeout(annQueryTimer);
+    annQueryTimer = setTimeout(function () {
+      updateAnnouncementsList();
+    }, 120);
   };
 
   let annUploadedDataUrl = '';
@@ -8473,15 +8854,63 @@
       announcementId: document.getElementById('ackAnnId').value,
       comment: document.getElementById('ackComment').value.trim()
     };
-    setButtonLoading('ackSubmitBtn', true, 'กำลังบันทึก...');
+    // Optimistic UI: close modal & mark acknowledged immediately
+    const nowIso = new Date().toISOString();
+    const touched = [];
+    const applyAckLocal = function (list) {
+      if (!Array.isArray(list)) return;
+      const a = list.find(function (x) { return x.announcementId === payload.announcementId; });
+      if (a) {
+        touched.push({ obj: a, prevAck: a.isAcknowledged, prevComment: a.myComment, prevAt: a.myAcknowledgedAt, prevCount: a.ackCount });
+        if (!a.isAcknowledged) a.ackCount = (a.ackCount || 0) + 1;
+        a.isAcknowledged = true;
+        a.myComment = payload.comment;
+        a.myAcknowledgedAt = nowIso;
+      }
+    };
+    const wasUnread = touched.length === 0 && (
+      ((state.announcements || []).some(function (x) { return x.announcementId === payload.announcementId && !x.isAcknowledged; })) ||
+      ((state.dashboard && state.dashboard.recentAnnouncements || []).some(function (x) { return x.announcementId === payload.announcementId && !x.isAcknowledged; }))
+    );
+    applyAckLocal(state.announcements);
+    applyAckLocal(state.dashboard && state.dashboard.recentAnnouncements);
+    if (wasUnread && state.badges && state.badges.announcements > 0) {
+      state.badges.announcements = Math.max(0, state.badges.announcements - 1);
+    }
+    closeDialog('ackModal');
+    renderShellChrome();
+    if (state.currentView === 'announcements') updateAnnouncementsList();
+    else if (state.currentView === 'dashboard') renderDashboardView();
+    showToast('รับทราบประกาศเรียบร้อยแล้ว', 'success');
+    invalidateViews('announcements', 'dashboard');
+
     try {
       const res = await callApi('apiAcknowledgeAnnouncement', state.token, payload);
-      if (!res || !res.ok) return showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
-      closeDialog('ackModal');
-      showToast(res.message || 'รับทราบประกาศเรียบร้อยแล้ว', 'success');
-      loadView(state.currentView);
-    } finally {
-      setButtonLoading('ackSubmitBtn', false);
+      if (!res || !res.ok) {
+        touched.forEach(function (t) {
+          t.obj.isAcknowledged = t.prevAck;
+          t.obj.myComment = t.prevComment;
+          t.obj.myAcknowledgedAt = t.prevAt;
+          t.obj.ackCount = t.prevCount;
+        });
+        if (wasUnread && state.badges) state.badges.announcements = (state.badges.announcements || 0) + 1;
+        renderShellChrome();
+        if (state.currentView === 'announcements') updateAnnouncementsList();
+        else if (state.currentView === 'dashboard') renderDashboardView();
+        showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+      } else {
+        saveBootCache();
+      }
+    } catch (err) {
+      touched.forEach(function (t) {
+        t.obj.isAcknowledged = t.prevAck;
+        t.obj.myComment = t.prevComment;
+        t.obj.myAcknowledgedAt = t.prevAt;
+        t.obj.ackCount = t.prevCount;
+      });
+      if (wasUnread && state.badges) state.badges.announcements = (state.badges.announcements || 0) + 1;
+      renderShellChrome();
+      showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
     }
   };
 
@@ -8914,9 +9343,13 @@
     updateStudentsTable();
   };
 
+  let studentQueryTimer = null;
   window.setStudentQuery = function (q) {
     state.filters.studentQuery = q;
-    updateStudentsTable();
+    if (studentQueryTimer) clearTimeout(studentQueryTimer);
+    studentQueryTimer = setTimeout(function () {
+      updateStudentsTable();
+    }, 120);
   };
 
   /* ---- 72-Column Thai OBEC/DMC Student Profile Helpers ---- */
@@ -10754,15 +11187,55 @@
       '<div class="table-wrap"><table class="data-table"><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table></div>';
   }
 
+  // Coalesced batch queue for rapid clicks on Document Checklist
+  const docBatchQueue = { timer: null, docId: '', items: {}, inFlight: 0 };
+
+  function flushDocRecordBatch() {
+    if (docBatchQueue.timer) {
+      clearTimeout(docBatchQueue.timer);
+      docBatchQueue.timer = null;
+    }
+    const docId = docBatchQueue.docId;
+    const keys = Object.keys(docBatchQueue.items);
+    if (!docId || !keys.length) return;
+    const batchItems = keys.map(function (k) { return docBatchQueue.items[k]; });
+    docBatchQueue.items = {};
+    docBatchQueue.inFlight++;
+    updateSaveSyncPill(0, true);
+    callApi('apiSaveDocumentRecordsBatch', state.token, {
+      docId: docId,
+      items: batchItems
+    }).then(function (res) {
+      if (!res || !res.ok) {
+        showToast((res && res.error) || 'บันทึกสถานะไม่สำเร็จ', 'error');
+      } else {
+        invalidateViews('documents', 'dashboard');
+      }
+    }).catch(function (err) {
+      showToast('บันทึกสถานะไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+    }).finally(function () {
+      docBatchQueue.inFlight = Math.max(0, docBatchQueue.inFlight - 1);
+      const rem = Object.keys(docBatchQueue.items).length;
+      updateSaveSyncPill(rem, docBatchQueue.inFlight > 0);
+    });
+  }
+
   async function saveDocRecordChange(studentId, patch) {
     const detail = state.selectedDocDetail;
     if (!detail) return;
     const row = detail.records.find(function (r) { return r.studentId === studentId; });
     if (!row) return;
+    const scrollY = window.scrollY;
     Object.assign(row, patch);
     renderDocumentChecklistView();
-    const res = await callApi('apiSaveDocumentRecord', state.token, {
-      docId: detail.document.docId,
+    window.scrollTo(0, scrollY);
+
+    const docId = detail.document.docId;
+    if (docBatchQueue.docId && docBatchQueue.docId !== docId) {
+      flushDocRecordBatch();
+    }
+    docBatchQueue.docId = docId;
+    docBatchQueue.items[studentId] = {
       studentId: studentId,
       submissionStatus: row.submissionStatus,
       consentStatus: row.consentStatus,
@@ -10772,8 +11245,15 @@
       items: Array.isArray(row.items) ? row.items : undefined,
       recordType: row.recordType || '',
       note: row.note
-    });
-    if (!res || !res.ok) showToast((res && res.error) || 'บันทึกสถานะไม่สำเร็จ', 'error');
+    };
+    const count = Object.keys(docBatchQueue.items).length;
+    updateSaveSyncPill(count, docBatchQueue.inFlight > 0);
+    if (count >= 20) {
+      flushDocRecordBatch();
+    } else {
+      if (docBatchQueue.timer) clearTimeout(docBatchQueue.timer);
+      docBatchQueue.timer = setTimeout(flushDocRecordBatch, 450);
+    }
   }
 
   window.selectStudentDocType = function (studentId, type) {
@@ -11144,21 +11624,63 @@
     clockIntervalId = setInterval(tick, 1000);
   }
 
-  async function loadAttendanceCurrentSubTab() {
+  async function loadAttendanceCurrentSubTab(forceRefresh) {
     stopAllCameras();
-    renderPageLoading();
     const tab = state.attendance.subTab;
+    const stillOnAtt = function () { return state.currentView === 'attendance'; };
+
     if (tab === 'monthly') {
-      const res = await callApi('apiGetAttendanceMonthlySummary', state.token, { yearMonth: state.attendance.yearMonth });
-      if (!res || !res.ok) return showToast((res && res.error) || 'โหลดแดชบอร์ดรายเดือนไม่สำเร็จ', 'error');
-      state.attendance.monthly = res;
-      renderAttendancePage();
+      const ym = state.attendance.yearMonth;
+      const cachedMonth = state.attendance.byMonthCache && state.attendance.byMonthCache[ym];
+      const loadedAt = (state.attendance.byMonthLoadedAt && state.attendance.byMonthLoadedAt[ym]) || 0;
+      if (cachedMonth) {
+        state.attendance.monthly = cachedMonth;
+        state.viewLoaded.attendance = true;
+        renderAttendancePage();
+        if (!forceRefresh && (Date.now() - loadedAt < VIEW_FRESH_MS)) return;
+        setTopSyncing(true);
+      } else {
+        renderPageLoading();
+      }
+      try {
+        const res = await callApi('apiGetAttendanceMonthlySummary', state.token, { yearMonth: ym });
+        if (!res || !res.ok) return showToast((res && res.error) || 'โหลดแดชบอร์ดรายเดือนไม่สำเร็จ', 'error');
+        state.attendance.monthly = res;
+        state.attendance.byMonthCache[ym] = res;
+        state.attendance.byMonthLoadedAt[ym] = Date.now();
+        state.viewLoaded.attendance = true;
+        state.viewLoadedAt.attendance = Date.now();
+        if (stillOnAtt() && state.attendance.subTab === 'monthly') renderAttendancePage();
+      } finally {
+        if (cachedMonth) setTopSyncing(false);
+      }
     } else {
-      const res = await callApi('apiGetAttendanceByDate', state.token, state.attendance.date);
-      if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลเช็คชื่อไม่สำเร็จ', 'error');
-      state.attendance.data = res;
-      state.attendance.date = res.date;
-      renderAttendancePage();
+      const targetDate = state.attendance.date;
+      const cachedDate = state.attendance.byDateCache && state.attendance.byDateCache[targetDate];
+      const loadedAt = (state.attendance.byDateLoadedAt && state.attendance.byDateLoadedAt[targetDate]) || 0;
+      if (cachedDate) {
+        state.attendance.data = cachedDate;
+        state.attendance.date = cachedDate.date;
+        state.viewLoaded.attendance = true;
+        renderAttendancePage();
+        if (!forceRefresh && (Date.now() - loadedAt < VIEW_FRESH_MS)) return;
+        setTopSyncing(true);
+      } else {
+        renderPageLoading();
+      }
+      try {
+        const res = await callApi('apiGetAttendanceByDate', state.token, targetDate);
+        if (!res || !res.ok) return showToast((res && res.error) || 'โหลดข้อมูลเช็คชื่อไม่สำเร็จ', 'error');
+        state.attendance.data = res;
+        state.attendance.date = res.date;
+        state.attendance.byDateCache[res.date] = res;
+        state.attendance.byDateLoadedAt[res.date] = Date.now();
+        state.viewLoaded.attendance = true;
+        state.viewLoadedAt.attendance = Date.now();
+        if (stillOnAtt() && state.attendance.subTab !== 'monthly') renderAttendancePage();
+      } finally {
+        if (cachedDate) setTopSyncing(false);
+      }
     }
   }
 
@@ -11351,38 +11873,122 @@
     }
   };
 
+  // Coalesced batch queue for rapid attendance clicks
+  const attBatchQueue = { timer: null, date: '', items: {}, inFlight: 0 };
+
+  function flushAttendanceBatch() {
+    if (attBatchQueue.timer) {
+      clearTimeout(attBatchQueue.timer);
+      attBatchQueue.timer = null;
+    }
+    const date = attBatchQueue.date;
+    const keys = Object.keys(attBatchQueue.items);
+    if (!date || !keys.length) return;
+    const batchItems = keys.map(function (k) { return attBatchQueue.items[k]; });
+    attBatchQueue.items = {};
+    attBatchQueue.inFlight++;
+    updateSaveSyncPill(0, true);
+    callApi('apiRecordAttendanceBatch', state.token, {
+      date: date,
+      items: batchItems
+    }).then(function (res) {
+      if (!res || !res.ok) {
+        showToast((res && res.error) || 'บันทึกการเช็คชื่อไม่สำเร็จ', 'error');
+      } else {
+        if (state.attendance.byDateLoadedAt) state.attendance.byDateLoadedAt[date] = Date.now();
+        if (state.attendance.byMonthLoadedAt) state.attendance.byMonthLoadedAt = {};
+        invalidateViews('dashboard');
+      }
+    }).catch(function (err) {
+      showToast('บันทึกการเช็คชื่อไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+    }).finally(function () {
+      attBatchQueue.inFlight = Math.max(0, attBatchQueue.inFlight - 1);
+      const rem = Object.keys(attBatchQueue.items).length;
+      updateSaveSyncPill(rem, attBatchQueue.inFlight > 0);
+    });
+  }
+
   window.markStudentAttendance = async function (studentId, status) {
     const d = state.attendance.data;
     if (!d) return;
     const row = d.rows.find(function (r) { return r.studentId === studentId; });
     if (row) {
+      const scrollY = window.scrollY;
       row.status = status;
       row.method = 'manual';
       row.autoFromLeave = false;
-      row.checkInTime = '';
+      row.checkInTime = status === 'present' ? thaiNowClockParts().time : '';
       renderAttendancePage();
+      window.scrollTo(0, scrollY);
     }
-    const res = await callApi('apiRecordAttendance', state.token, {
+    if (attBatchQueue.date && attBatchQueue.date !== d.date) {
+      flushAttendanceBatch();
+    }
+    attBatchQueue.date = d.date;
+    attBatchQueue.items[studentId] = {
       date: d.date,
       studentId: studentId,
       status: status,
       method: 'manual',
+      checkInTime: row ? row.checkInTime : '',
       note: row ? row.note : ''
-    });
-    if (!res || !res.ok) showToast((res && res.error) || 'บันทึกการเช็คชื่อไม่สำเร็จ', 'error');
+    };
+    const count = Object.keys(attBatchQueue.items).length;
+    updateSaveSyncPill(count, attBatchQueue.inFlight > 0);
+    if (count >= 25) {
+      flushAttendanceBatch();
+    } else {
+      if (attBatchQueue.timer) clearTimeout(attBatchQueue.timer);
+      attBatchQueue.timer = setTimeout(flushAttendanceBatch, 450);
+    }
   };
 
   window.handleBulkMarkPresent = async function () {
     const d = state.attendance.data;
     if (!d) return;
-    setButtonLoading('bulkPresentBtn', true, 'กำลังบันทึก...');
+    flushAttendanceBatch();
+    // Optimistic UI: immediately mark all unchecked non-leave students as present
+    const nowTime = thaiNowClockParts().time;
+    const touched = [];
+    (d.rows || []).forEach(function (r) {
+      if (!r.status || r.status === 'unmarked') {
+        touched.push({ row: r, prevStatus: r.status, prevTime: r.checkInTime, prevMethod: r.method });
+        r.status = 'present';
+        r.method = 'manual';
+        r.checkInTime = nowTime;
+      }
+    });
+    if (touched.length === 0) {
+      showToast('นักเรียนทุกคนถูกเช็คชื่อหรือมีสถานะการลาครบแล้ว', 'info');
+      return;
+    }
+    renderAttendancePage();
+    showToast('เช็คมาเรียนให้อัตโนมัติ ' + touched.length + ' คนแล้ว', 'success');
+    updateSaveSyncPill(0, true);
     try {
       const res = await callApi('apiBulkMarkPresent', state.token, { date: d.date });
-      if (!res || !res.ok) return showToast((res && res.error) || 'ดำเนินการไม่สำเร็จ', 'error');
-      showToast(res.message || 'เช็คมาเรียนทั้งหมดเรียบร้อยแล้ว', 'success');
-      loadAttendanceCurrentSubTab();
+      if (!res || !res.ok) {
+        touched.forEach(function (t) {
+          t.row.status = t.prevStatus;
+          t.row.checkInTime = t.prevTime;
+          t.row.method = t.prevMethod;
+        });
+        renderAttendancePage();
+        showToast((res && res.error) || 'ดำเนินการไม่สำเร็จ', 'error');
+      } else {
+        if (state.attendance.byMonthLoadedAt) state.attendance.byMonthLoadedAt = {};
+        invalidateViews('dashboard');
+      }
+    } catch (err) {
+      touched.forEach(function (t) {
+        t.row.status = t.prevStatus;
+        t.row.checkInTime = t.prevTime;
+        t.row.method = t.prevMethod;
+      });
+      renderAttendancePage();
+      showToast('ดำเนินการไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
     } finally {
-      setButtonLoading('bulkPresentBtn', false);
+      updateSaveSyncPill(0, false);
     }
   };
 
@@ -12370,7 +12976,7 @@
   window.changeParentAttendanceMonth = function (ym) {
     if (!ym) return;
     state.parentAttMonth = ym;
-    loadView('my_attendance');
+    loadView('my_attendance', true);
   };
 
   function renderParentAttendanceView() {
@@ -12815,16 +13421,42 @@
       appointmentId: document.getElementById('aptAckId').value,
       comment: document.getElementById('aptAckComment').value.trim()
     };
-    setButtonLoading('aptAckSubmitBtn', true, 'กำลังบันทึก...');
+    const apt = (state.appointments || []).find(function (a) { return a.appointmentId === payload.appointmentId; });
+    const prev = apt ? { isAck: apt.isAcknowledged, comment: apt.myComment, ackCount: apt.ackCount } : null;
+    if (apt) {
+      if (!apt.isAcknowledged) {
+        apt.ackCount = (apt.ackCount || 0) + 1;
+        if (state.badges && state.badges.homework > 0) state.badges.homework = Math.max(0, state.badges.homework - 1);
+      }
+      apt.isAcknowledged = true;
+      apt.myComment = payload.comment;
+    }
+    closeDialog('aptAckModal');
+    state.homeworkSubTab = 'appointments';
+    renderShellChrome();
+    renderHomeworkAndScheduleView();
+    showToast('ยืนยันรับทราบเรียบร้อยแล้ว', 'success');
+    invalidateViews('homework', 'dashboard');
+
     try {
       const res = await callApi('apiAcknowledgeAppointment', state.token, payload);
-      if (!res || !res.ok) return showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
-      closeDialog('aptAckModal');
-      showToast(res.message || 'ยืนยันรับทราบเรียบร้อยแล้ว', 'success');
-      state.homeworkSubTab = 'appointments';
-      loadView('homework');
-    } finally {
-      setButtonLoading('aptAckSubmitBtn', false);
+      if (!res || !res.ok) {
+        if (apt && prev) {
+          apt.isAcknowledged = prev.isAck;
+          apt.myComment = prev.comment;
+          apt.ackCount = prev.ackCount;
+        }
+        renderHomeworkAndScheduleView();
+        showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      if (apt && prev) {
+        apt.isAcknowledged = prev.isAck;
+        apt.myComment = prev.comment;
+        apt.ackCount = prev.ackCount;
+      }
+      renderHomeworkAndScheduleView();
+      showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
     }
   };
 
@@ -13381,18 +14013,41 @@
   };
 
   window.handleTogglePortfolioLike = async function (itemId) {
-    const res = await callApi('apiTogglePortfolioLike', state.token, itemId);
-    if (res && res.ok && state.selectedPortfolioDetail) {
-      const item = (state.selectedPortfolioDetail.items || []).find(function (x) { return x.itemId === itemId; });
-      if (item) {
+    const item = state.selectedPortfolioDetail && (state.selectedPortfolioDetail.items || []).find(function (x) { return x.itemId === itemId; });
+    const prevLiked = item ? !!item.isLiked : false;
+    const prevCount = item ? (item.likeCount || 0) : 0;
+    // Optimistic UI toggle
+    if (item) {
+      item.isLiked = !prevLiked;
+      item.likeCount = Math.max(0, prevCount + (item.isLiked ? 1 : -1));
+      const scrollY = window.scrollY;
+      renderPortfolioDetailView();
+      window.scrollTo(0, scrollY);
+      const lbDlg = document.getElementById('portfolioLightboxModal');
+      if (lbDlg && lbDlg.open) renderPortfolioLightboxContent();
+    }
+    try {
+      const res = await callApi('apiTogglePortfolioLike', state.token, itemId);
+      if (res && res.ok && item) {
         item.isLiked = res.isLiked;
         item.likeCount = res.likeCount;
-        renderPortfolioDetailView();
-        const lbDlg = document.getElementById('portfolioLightboxModal');
-        if (lbDlg && lbDlg.open) renderPortfolioLightboxContent();
+      } else if (!res || !res.ok) {
+        if (item) {
+          item.isLiked = prevLiked;
+          item.likeCount = prevCount;
+          renderPortfolioDetailView();
+          const lbDlg = document.getElementById('portfolioLightboxModal');
+          if (lbDlg && lbDlg.open) renderPortfolioLightboxContent();
+        }
+        showToast((res && res.error) || 'ไม่สามารถกดถูกใจได้', 'error');
       }
-    } else if (!res || !res.ok) {
-      showToast((res && res.error) || 'ไม่สามารถกดถูกใจได้', 'error');
+    } catch (err) {
+      if (item) {
+        item.isLiked = prevLiked;
+        item.likeCount = prevCount;
+        renderPortfolioDetailView();
+      }
+      showToast('ไม่สามารถกดถูกใจได้', 'error');
     }
   };
 
@@ -13833,13 +14488,66 @@
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>เลขที่</th><th>นักเรียน</th><th>สถานะการส่งงาน</th><th>หมายเหตุ / คะแนน</th></tr></thead><tbody>' + tbody + '</tbody></table></div>';
   }
 
+  // Coalesced batch queue for rapid clicks on Assignment Checklist
+  const asgBatchQueue = { timer: null, assignmentId: '', items: {}, inFlight: 0 };
+
+  function flushAssignmentBatch() {
+    if (asgBatchQueue.timer) {
+      clearTimeout(asgBatchQueue.timer);
+      asgBatchQueue.timer = null;
+    }
+    const assignmentId = asgBatchQueue.assignmentId;
+    const keys = Object.keys(asgBatchQueue.items);
+    if (!assignmentId || !keys.length) return;
+    const batchItems = keys.map(function (k) { return asgBatchQueue.items[k]; });
+    asgBatchQueue.items = {};
+    asgBatchQueue.inFlight++;
+    updateSaveSyncPill(0, true);
+    callApi('apiSaveAssignmentRecordsBatch', state.token, {
+      assignmentId: assignmentId,
+      items: batchItems
+    }).then(function (res) {
+      if (!res || !res.ok) {
+        showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+      } else {
+        invalidateViews('homework', 'dashboard');
+      }
+    }).catch(function (err) {
+      showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+    }).finally(function () {
+      asgBatchQueue.inFlight = Math.max(0, asgBatchQueue.inFlight - 1);
+      const rem = Object.keys(asgBatchQueue.items).length;
+      updateSaveSyncPill(rem, asgBatchQueue.inFlight > 0);
+    });
+  }
+
+  function queueAssignmentRecord(assignmentId, studentId, status, note) {
+    if (asgBatchQueue.assignmentId && asgBatchQueue.assignmentId !== assignmentId) {
+      flushAssignmentBatch();
+    }
+    asgBatchQueue.assignmentId = assignmentId;
+    asgBatchQueue.items[studentId] = { studentId: studentId, status: status, note: note };
+    const count = Object.keys(asgBatchQueue.items).length;
+    updateSaveSyncPill(count, asgBatchQueue.inFlight > 0);
+    if (count >= 20) {
+      flushAssignmentBatch();
+    } else {
+      if (asgBatchQueue.timer) clearTimeout(asgBatchQueue.timer);
+      asgBatchQueue.timer = setTimeout(flushAssignmentBatch, 450);
+    }
+  }
+
   window.updateAssignmentStatus = async function (studentId, status) {
     const detail = state.selectedAssignmentDetail;
     if (!detail) return;
     const row = detail.records.find(function (r) { return r.studentId === studentId; });
-    if (row) { row.status = status; renderAssignmentChecklistView(); }
-    const res = await callApi('apiSaveAssignmentRecord', state.token, { assignmentId: detail.assignment.assignmentId, studentId: studentId, status: status, note: row ? row.note : '' });
-    if (!res || !res.ok) showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+    if (row) {
+      const scrollY = window.scrollY;
+      row.status = status;
+      renderAssignmentChecklistView();
+      window.scrollTo(0, scrollY);
+    }
+    queueAssignmentRecord(detail.assignment.assignmentId, studentId, status, row ? row.note : '');
   };
 
   window.updateAssignmentNote = async function (studentId, note) {
@@ -13847,9 +14555,22 @@
     if (!detail) return;
     const row = detail.records.find(function (r) { return r.studentId === studentId; });
     if (row) row.note = note;
-    const res = await callApi('apiSaveAssignmentRecord', state.token, { assignmentId: detail.assignment.assignmentId, studentId: studentId, status: row ? row.status : 'pending', note: note });
-    if (!res || !res.ok) showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+    queueAssignmentRecord(detail.assignment.assignmentId, studentId, row ? row.status : 'pending', note);
   };
+
+  // Flush any pending rapid-click batches when leaving/hiding the tab
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      flushAttendanceBatch();
+      flushDocRecordBatch();
+      flushAssignmentBatch();
+    }
+  });
+  window.addEventListener('pagehide', function () {
+    flushAttendanceBatch();
+    flushDocRecordBatch();
+    flushAssignmentBatch();
+  });
 
   window.openScheduleModal = function () {
     const def = getMockDefaultSchedule();
@@ -13944,7 +14665,7 @@
 
   window.switchStudentsSubTab = function (tab) {
     state.studentsSubTab = tab;
-    loadView('students');
+    loadView('students', true);
   };
 
   function buildHomeVisitsSubTabHtml() {
@@ -14272,21 +14993,41 @@
     e.preventDefault();
     const noteId = document.getElementById('bnAckNoteId').value;
     const reply = document.getElementById('bnAckReply').value.trim();
-    setButtonLoading('bnAckSubmitBtn', true, 'กำลังบันทึก...');
+    const n = (state.behaviorNotes || []).find(function (x) { return x.noteId === noteId; });
+    const prev = n ? { status: n.parentAckStatus, at: n.parentAckAt, reply: n.parentReply } : null;
+    if (n) {
+      if (n.parentAckStatus !== 'acknowledged' && state.badges && state.badges.behavior > 0) {
+        state.badges.behavior = Math.max(0, state.badges.behavior - 1);
+      }
+      n.parentAckStatus = 'acknowledged';
+      n.parentAckAt = new Date().toISOString();
+      n.parentReply = reply;
+    }
+    closeDialog('behaviorAckModal');
+    renderShellChrome();
+    renderBehaviorView();
+    showToast('บันทึกรับทราบเรียบร้อยแล้ว', 'success');
+    invalidateViews('behavior', 'dashboard');
+
     try {
       const res = await callApi('apiAcknowledgeBehaviorNote', state.token, { noteId: noteId, reply: reply });
-      if (!res || !res.ok) return showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
-      closeDialog('behaviorAckModal');
-      showToast(res.message || 'บันทึกรับทราบเรียบร้อยแล้ว', 'success');
-      const n = (state.behaviorNotes || []).find(function (x) { return x.noteId === noteId; });
-      if (n) {
-        n.parentAckStatus = 'acknowledged';
-        n.parentAckAt = res.parentAckAt || new Date().toISOString();
-        n.parentReply = res.parentReply !== undefined ? res.parentReply : reply;
+      if (!res || !res.ok) {
+        if (n && prev) {
+          n.parentAckStatus = prev.status;
+          n.parentAckAt = prev.at;
+          n.parentReply = prev.reply;
+        }
+        renderBehaviorView();
+        showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+      }
+    } catch (err) {
+      if (n && prev) {
+        n.parentAckStatus = prev.status;
+        n.parentAckAt = prev.at;
+        n.parentReply = prev.reply;
       }
       renderBehaviorView();
-    } finally {
-      setButtonLoading('bnAckSubmitBtn', false);
+      showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
     }
   };
 
@@ -14520,6 +15261,52 @@
 
     try {
       if (savedToken) {
+        // Stale-While-Revalidate Boot: render cached session/dashboard in <50ms while verifying in background
+        const bootCache = loadBootCache(savedToken);
+        if (bootCache && bootCache.user) {
+          bootSettled = true;
+          clearTimeout(fallbackTimer);
+          state.token = savedToken;
+          state.user = bootCache.user;
+          if (bootCache.config) state.config = bootCache.config;
+          if (bootCache.badges) state.badges = bootCache.badges;
+          if (bootCache.dashboard && bootCache.dashboard.ok) {
+            state.dashboard = bootCache.dashboard;
+            state.viewLoaded.dashboard = true;
+            state.viewLoadedAt.dashboard = bootCache.ts || 0;
+            enterApp(true);
+          } else {
+            enterApp(false);
+          }
+          // Silently revalidate session & refresh latest dashboard in background
+          setTopSyncing(true);
+          callApi('apiGetSession', savedToken).then(function (res) {
+            if (res && res.config) state.config = res.config;
+            if (res && res.ok && res.user) {
+              state.user = res.user;
+              if (res.dashboard && res.dashboard.ok) {
+                state.dashboard = res.dashboard;
+                state.viewLoaded.dashboard = true;
+                state.viewLoadedAt.dashboard = Date.now();
+                if (res.dashboard.badges) state.badges = res.dashboard.badges;
+              }
+              saveBootCache();
+              renderShellChrome();
+              if (state.currentView === 'dashboard' && state.dashboard) {
+                renderDashboardView();
+              }
+              scheduleIdlePrefetch();
+            } else if (res && res.error === 'SESSION_EXPIRED') {
+              handleSessionExpired();
+            }
+          }).catch(function () {
+            // Keep cached UI usable when offline/slow
+          }).finally(function () {
+            setTopSyncing(false);
+          });
+          return;
+        }
+
         const res = await callApi('apiGetSession', savedToken);
         if (res && res.config) state.config = res.config;
         if (res && res.ok && res.user) {
@@ -14530,13 +15317,18 @@
           if (res.dashboard && res.dashboard.ok) {
             state.dashboard = res.dashboard;
             state.viewLoaded.dashboard = true;
+            state.viewLoadedAt.dashboard = Date.now();
             if (res.dashboard.badges) state.badges = res.dashboard.badges;
+            saveBootCache();
             enterApp(true);
           } else {
+            saveBootCache();
             enterApp(false);
           }
+          scheduleIdlePrefetch();
           return;
         }
+        clearBootCache();
         saveToken('');
       } else {
         const cfgRes = await callApi('apiGetPublicConfig');
